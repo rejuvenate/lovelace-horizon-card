@@ -1,8 +1,89 @@
 diff --git a/suncalc.js b/suncalc.js
-index bcd8a159e55c63e21dfd93f262ecca46b04b3733..d0a9d3b16fc993cc2d063011019498050935c1bc 100644
+index bcd8a159e55c63e21dfd93f262ecca46b04b3733..e72bfe9340daa7368ff223683138bbed45178f08 100644
 --- a/suncalc.js
 +++ b/suncalc.js
-@@ -543,7 +543,7 @@
+@@ -533,6 +533,80 @@
+         return solarTransitJ(a, M, L);
+     }
+ 
++    /**
++     * solar declination and equation of time, NOAA General Solar Position Calculations
++     * https://gml.noaa.gov/grad/solcalc/solareqns.PDF
++     * @param {number} jd - Julian day of the moment of interest
++     * @returns {{dec: number, eqTime: number}} declination in radians, equation of time in minutes
++     */
++    function noaaSunParams(jd) {
++        const T = (jd - J2000) / 36525;
++        const L0 = (280.46646 + T * (36000.76983 + T * 0.0003032)) % 360;
++        const M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
++        const ecc = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
++        const C = sin(rad * M) * (1.914602 - T * (0.004817 + 0.000014 * T)) +
++            sin(rad * 2 * M) * (0.019993 - 0.000101 * T) +
++            sin(rad * 3 * M) * 0.000289;
++        const omega = 125.04 - 1934.136 * T;
++        const lambda = L0 + C - 0.00569 - 0.00478 * sin(rad * omega);
++        const eps = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60 +
++            0.00256 * cos(rad * omega);
++        const y = tan(rad * eps / 2) * tan(rad * eps / 2);
++        return {
++            dec: asin(sin(rad * eps) * sin(rad * lambda)),
++            eqTime: (4 / rad) * (y * sin(2 * rad * L0) - 2 * ecc * sin(rad * M) +
++                4 * ecc * y * sin(rad * M) * cos(2 * rad * L0) -
++                0.5 * y * y * sin(4 * rad * L0) - 1.25 * ecc * ecc * sin(2 * rad * M))
++        };
++    }
++
++    /**
++     * mean solar transit in Julian days for a given Julian cycle
++     * @param {number} lw - rad * -lng
++     * @param {number} n - Julian cycle
++     * @returns {number} mean solar transit in Julian days
++     */
++    function meanTransitJ(lw, n) {
++        return J2000 + n + lw / (2 * Math.PI);
++    }
++
++    /**
++     * solar transit in Julian days, refined against the equation of time at the transit itself
++     * @param {number} mean - mean solar transit, see meanTransitJ
++     * @returns {number} solar transit in Julian days
++     */
++    function noaaTransitJ(mean) {
++        let jd = mean;
++        for (let i = 0; i < 2; i += 1) {
++            jd = mean - noaaSunParams(jd).eqTime / 1440;
++        }
++        return jd;
++    }
++
++    /**
++     * rise or set time in Julian days for the given sun altitude
++     * The declination and the equation of time are evaluated at the event itself, not at the
++     * transit, so the morning and the evening branch stay independent. This matters near the
++     * equinoxes, where the declination moves by about 0.4 degrees per day.
++     * @param {number} mean - mean solar transit, see meanTransitJ
++     * @param {number} phi - rad * lat
++     * @param {number} h - sun altitude in radians
++     * @param {number} dir - -1 for the rise branch, 1 for the set branch
++     * @returns {number} event time in Julian days, NaN if the event does not occur
++     */
++    function noaaEventJ(mean, phi, h, dir) {
++        let jd = mean;
++        for (let i = 0; i < 3; i += 1) {
++            const p = noaaSunParams(jd);
++            const w = hourAngle(h, phi, p.dec);
++            if (isNaN(w)) {
++                return NaN;
++            }
++            jd = mean - p.eqTime / 1440 + dir * w / (2 * Math.PI);
++        }
++        return jd;
++    }
++
+     /**
+      * calculates sun times for a given date and latitude/longitude
+      * @param {number|Date} dateValue Date object or timestamp for calculating sun-times
+@@ -543,7 +617,7 @@
       * @param {boolean} [inUTC=false] defines if the calculation should be in utc or local time (default is local)
       * @return {ISunTimeList} result object of sunTime
       */
@@ -11,7 +92,7 @@ index bcd8a159e55c63e21dfd93f262ecca46b04b3733..d0a9d3b16fc993cc2d06301101949805
          // console.log(`getSunTimes dateValue=${dateValue}  lat=${lat}, lng=${lng}, height={height}, noDeprecated=${noDeprecated}`);
          if (isNaN(lat)) {
              throw new Error('latitude missing');
-@@ -552,11 +552,16 @@
+@@ -552,11 +626,16 @@
              throw new Error('longitude missing');
          }
          // @ts-ignore
@@ -32,7 +113,46 @@ index bcd8a159e55c63e21dfd93f262ecca46b04b3733..d0a9d3b16fc993cc2d06301101949805
          }
  
          const lw = rad * -lng;
-@@ -1064,18 +1069,23 @@
+@@ -564,12 +643,9 @@
+         const dh = observerAngle(height || 0);
+         const d = toDays(t.valueOf());
+         const n = julianCycle(d, lw);
+-        const ds = approxTransit(0, lw, n);
+-        const M = solarMeanAnomaly(ds);
+-        const L = eclipticLongitude(M);
+-        const dec = declination(L, 0);
++        const mean = meanTransitJ(lw, n);
+ 
+-        const Jnoon = solarTransitJ(ds, M, L);
++        const Jnoon = noaaTransitJ(mean);
+         const noonVal = fromJulianDay(Jnoon);
+         const nadirVal = fromJulianDay(Jnoon + 0.5);
+ 
+@@ -599,19 +675,13 @@
+             const h0 = (sa + dh) * rad;
+             let valid = true;
+ 
+-            let Jset = getSetJ(h0, lw, phi, dec, n, M, L);
+-            if (isNaN(Jset)) {
++            let Jset = noaaEventJ(mean, phi, h0, 1);
++            let Jrise = noaaEventJ(mean, phi, h0, -1);
++            if (isNaN(Jset) || isNaN(Jrise)) {
+                 Jset = (Jnoon + 0.5);
++                Jrise = (Jnoon - 0.5);
+                 valid = false;
+-                /* Näherung an Wert
+-                const b = Math.abs(time[0]);
+-                while (isNaN(Jset) && ((Math.abs(sa) - b) < 2)) {
+-                    sa += 0.005;
+-                    Jset = getSetJ(sa * rad, lw, phi, dec, n, M, L);
+-                } /* */
+             }
+-
+-            const Jrise = Jnoon - (Jset - Jnoon);
+             const v1 = fromJulianDay(Jset);
+             const v2 = fromJulianDay(Jrise);
+ 
+@@ -1064,18 +1134,23 @@
       * @param {boolean} [inUTC] defines if the calculation should be in utc or local time (default is local)
       * @return {IMoonTimes} result object of sunTime
       */

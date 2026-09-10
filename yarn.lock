@@ -6618,8 +6618,8 @@ __metadata:
 
 "suncalc3@patch:suncalc3@npm%3A2.0.5#~/.yarn/patches/suncalc3-npm-2.0.5-9cdae05f76.patch":
   version: 2.0.5
-  resolution: "suncalc3@patch:suncalc3@npm%3A2.0.5#~/.yarn/patches/suncalc3-npm-2.0.5-9cdae05f76.patch::version=2.0.5&hash=191e85"
-  checksum: 10c0/99ccc7ce3667c6c0c60c6f6e7e38afd1f219aa17aee91216e8019e69430a4a6f79a4a0de6c940965f381415e5b74b55f222e9b21a2228eee4d283484f66acdcd
+  resolution: "suncalc3@patch:suncalc3@npm%3A2.0.5#~/.yarn/patches/suncalc3-npm-2.0.5-9cdae05f76.patch::version=2.0.5&hash=0d7909"
+  checksum: 10c0/dba5be9057343fadb19848a7b7c820627c193d2b2430c78ab7c319e46681d901b7c9776eb0c5020d73e37721ca15e92aa8d23adec1bd369b468b7872ee349b20
   languageName: node
   linkType: hard
 
