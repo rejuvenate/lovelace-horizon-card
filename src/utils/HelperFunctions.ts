@@ -2,7 +2,7 @@ import type { TemplateResult } from 'lit'
 import { html, nothing } from 'lit'
 
 import { Constants } from '../constants'
-import type { TMoonPhase } from '../types'
+import type { TMoonPhase, TSunEvent } from '../types'
 import { EHorizonCardI18NKeys } from '../types'
 import type { I18N } from './I18N'
 
@@ -17,10 +17,13 @@ export class HelperFunctions {
     return this.renderFieldElement(i18n, translationKey, mappedValues)
   }
 
-  public static renderFieldElement (i18n: I18N, translationKey: string, value: FieldValue | TemplateResult[]): TemplateResult {
+  // `labelTranslationKey` lets a field keep a stable CSS class (`translationKey`) while its
+  // visible label varies (e.g. the next-event countdown reads "Sunrise in" or "Sunset in").
+  public static renderFieldElement (i18n: I18N, translationKey: string, value: FieldValue | TemplateResult[],
+                                    labelTranslationKey: string = translationKey): TemplateResult {
     return html`
       <div class="horizon-card-text-container horizon-card-field-${translationKey}">
-        <div class="horizon-card-field-name">${ i18n.tr(translationKey) }</div>
+        <div class="horizon-card-field-name">${ i18n.tr(labelTranslationKey) }</div>
         ${value instanceof Array ? value : this.valueToHtml(i18n, translationKey, value) }
       </div>
     `
@@ -74,6 +77,30 @@ export class HelperFunctions {
     const postHtml = post ? html`<span class="horizon-card-field-value-secondary">${post}</span>` : nothing
 
     return html`${preHtml}${value}${postHtml}`
+  }
+
+  // The earliest sunrise/sunset strictly after `now`, or undefined when the candidates contain
+  // none (polar day/night). Candidates may be in any order and may include past events.
+  public static pickNextSunEvent (now: Date, candidates: TSunEvent[]): TSunEvent | undefined {
+    return candidates
+      .filter((event) => event.time.getTime() > now.getTime())
+      .sort((a, b) => a.time.getTime() - b.time.getTime())[0]
+  }
+
+  // A countdown duration as `2h 15m` (or `45m`, `3d 4h` in polar regions where the next event can
+  // be days away). Rounded up to the next minute so it never reads `0m` before the event happens.
+  public static formatCountdownDuration (durationMs: number): string {
+    const totalMinutes = Math.max(1, Math.ceil(durationMs / 60000))
+    const days = Math.floor(totalMinutes / (24 * 60))
+    const hours = Math.floor((totalMinutes % (24 * 60)) / 60)
+    const minutes = totalMinutes % 60
+    if (days > 0) {
+      return `${days}d ${hours}h`
+    }
+    if (hours > 0) {
+      return `${hours}h ${String(minutes).padStart(2, '0')}m`
+    }
+    return `${minutes}m`
   }
 
   public static isValidLanguage (language: string): boolean {

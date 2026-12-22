@@ -152,6 +152,7 @@ Supported settings inside the `fields` setting:
 | dawn           | _boolean_       | Show dawn time              | `true`               |
 | noon           | _boolean_       | Show solar noon time        | `true`               |
 | dusk           | _boolean_       | Show dusk time              | `true`               |
+| next_event     | _boolean_       | Show a countdown to the next sunrise or sunset (e.g. `Sunset in 2h 15m`) | `false` |
 | azimuth        | _boolean_       | Show Sun and Moon azimuth   | `false`              |
 | sun_azimuth    | _boolean_       | Show Sun azimuth            | Value of `azimuth`   |
 | moon_azimuth   | _boolean_       | Show Moon azimuth           | Value of `azimuth`   |
@@ -163,6 +164,10 @@ Supported settings inside the `fields` setting:
 | moon_phase     | _boolean_       | Show the Moon phase         | `false`              |
 
 To hide **all** fields at once, set `fields: false` (instead of an object) — handy for a graph-only card.
+
+The `next_event` countdown always points at the next sunrise or sunset, including tomorrow's
+sunrise after sunset; in polar day/night it counts down in days to the next event, however far
+away that is.
 
 _Example: [here](#example-config)_
 
@@ -234,6 +239,7 @@ fields:
   dawn: true
   noon: true
   dusk: true
+  next_event: true
   azimuth: true
   sun_azimuth: true
   moon_azimuth: true

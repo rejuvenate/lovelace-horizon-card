@@ -122,6 +122,57 @@ describe('HorizonCardFooter', () => {
       })
     }
 
+    it('renders the next_event countdown naming the upcoming event', async () => {
+      const config = { fields: { ...falseFields, next_event: true } } as unknown as IHorizonCardConfig
+      const data = {
+        sunData: {
+          times: {
+            now: new Date('2023-06-07T16:15:00Z'),
+            nextEvent: { type: 'sunset', time: new Date('2023-06-07T18:30:00Z') }
+          }
+        },
+        moonData: { times: {} }
+      } as unknown as THorizonCardData
+
+      const html = await TemplateResultTestHelper.renderElement(new HorizonCardFooter(config, data, i18n))
+
+      expect(html).toContain('horizon-card-field-next_event')
+      expect(html).toContain('sunset_in')
+      expect(html).toContain('2h 15m')
+      expect(html).toMatchSnapshot()
+    })
+
+    it('renders next_event as - when no event is in reach (polar day/night)', async () => {
+      const config = { fields: { ...falseFields, next_event: true } } as unknown as IHorizonCardConfig
+      const data = {
+        sunData: { times: { now: new Date('2023-06-07T16:15:00Z') } },
+        moonData: { times: {} }
+      } as unknown as THorizonCardData
+
+      const html = await TemplateResultTestHelper.renderElement(new HorizonCardFooter(config, data, i18n))
+
+      expect(html).toContain('next_event')
+      expect(html).toContain('-')
+      expect(html).toMatchSnapshot()
+    })
+
+    it('does not render next_event when the field is off, even with data', async () => {
+      const config = { fields: { ...falseFields } } as unknown as IHorizonCardConfig
+      const data = {
+        sunData: {
+          times: {
+            now: new Date('2023-06-07T16:15:00Z'),
+            nextEvent: { type: 'sunset', time: new Date('2023-06-07T18:30:00Z') }
+          }
+        },
+        moonData: { times: {} }
+      } as unknown as THorizonCardData
+
+      const html = await TemplateResultTestHelper.renderElement(new HorizonCardFooter(config, data, i18n))
+
+      expect(html).not.toContain('next_event')
+    })
+
     it('renders nothing when no fields are configured', async () => {
       const config = { fields: { ...falseFields } } as IHorizonCardConfig
       const data = emptyData() as unknown as THorizonCardData
