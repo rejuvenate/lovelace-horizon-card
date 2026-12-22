@@ -87,6 +87,66 @@ describe('HelperFunctions', () => {
     })
   })
 
+  describe('pickNextSunEvent', () => {
+    const now = new Date('2023-06-07T10:00:00Z')
+
+    it('picks the earliest event strictly after now', () => {
+      const result = HelperFunctions.pickNextSunEvent(now, [
+        { type: 'sunrise', time: new Date('2023-06-08T06:30:00Z') },
+        { type: 'sunset', time: new Date('2023-06-07T18:30:00Z') },
+        { type: 'sunrise', time: new Date('2023-06-07T06:30:00Z') }
+      ])
+      expect(result).toEqual({ type: 'sunset', time: new Date('2023-06-07T18:30:00Z') })
+    })
+
+    it('ignores an event exactly at now and returns undefined when none is ahead', () => {
+      expect(HelperFunctions.pickNextSunEvent(now, [{ type: 'sunrise', time: now }])).toBeUndefined()
+      expect(HelperFunctions.pickNextSunEvent(now, [])).toBeUndefined()
+    })
+  })
+
+  describe('formatCountdownDuration', () => {
+    it('formats hours and zero-padded minutes', () => {
+      expect(HelperFunctions.formatCountdownDuration((2 * 60 + 15) * 60000)).toEqual('2h 15m')
+      expect(HelperFunctions.formatCountdownDuration(60 * 60000)).toEqual('1h 00m')
+    })
+
+    it('formats sub-hour durations as minutes only', () => {
+      expect(HelperFunctions.formatCountdownDuration(45 * 60000)).toEqual('45m')
+    })
+
+    it('rounds up to the next minute so it never reads 0m before the event', () => {
+      expect(HelperFunctions.formatCountdownDuration(30 * 1000)).toEqual('1m')
+      expect(HelperFunctions.formatCountdownDuration((2 * 60 + 14) * 60000 + 30000)).toEqual('2h 15m')
+    })
+
+    it('formats multi-day (polar) durations in days and hours', () => {
+      expect(HelperFunctions.formatCountdownDuration((3 * 24 + 4) * 60 * 60000)).toEqual('3d 4h')
+    })
+  })
+
+  describe('formatDuration', () => {
+    it('formats hours and zero-padded minutes, rounded to the nearest minute', () => {
+      expect(HelperFunctions.formatDuration((9 * 60 + 42) * 60000)).toEqual('9h 42m')
+      expect(HelperFunctions.formatDuration((9 * 60 + 42) * 60000 + 40000)).toEqual('9h 43m')
+      expect(HelperFunctions.formatDuration(24 * 60 * 60000)).toEqual('24h 00m')
+      expect(HelperFunctions.formatDuration(0)).toEqual('0h 00m')
+    })
+  })
+
+  describe('formatDayLengthDelta', () => {
+    it('formats signed minute changes', () => {
+      expect(HelperFunctions.formatDayLengthDelta(2 * 60000)).toEqual('+2m')
+      expect(HelperFunctions.formatDayLengthDelta(-3 * 60000)).toEqual('-3m')
+      expect(HelperFunctions.formatDayLengthDelta(10000)).toEqual('±0m')
+    })
+
+    it('formats hour-plus changes around the polar transitions', () => {
+      expect(HelperFunctions.formatDayLengthDelta(65 * 60000)).toEqual('+1h 05m')
+      expect(HelperFunctions.formatDayLengthDelta(-65 * 60000)).toEqual('-1h 05m')
+    })
+  })
+
   describe('isValidLanguage', () => {
     it('returns true the provided language is supported', () => {
       const result = HelperFunctions.isValidLanguage('es')

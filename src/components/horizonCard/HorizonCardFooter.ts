@@ -87,6 +87,10 @@ export class HorizonCardFooter {
         : nothing,
       sunRight
     )
+    const summaryRow = this.renderRow(
+      this.fields.next_event ? this.renderNextEvent() : nothing,
+      this.fields.day_length ? this.renderDayLength() : nothing
+    )
     const azimuthElevationRow = this.renderRow(
       this.fields.sun_azimuth || this.fields.moon_azimuth
         ? HelperFunctions.renderFieldElements(this.i18n, EHorizonCardI18NKeys.Azimuth, this.azimuths,
@@ -105,17 +109,47 @@ export class HorizonCardFooter {
       moonRight
     )
 
-    if (sunRow === nothing && azimuthElevationRow === nothing && moonRow === nothing) {
+    if (sunRow === nothing && summaryRow === nothing && azimuthElevationRow === nothing && moonRow === nothing) {
       return nothing
     }
 
     return html`
       <div class="horizon-card-footer">
         ${sunRow}
+        ${summaryRow}
         ${azimuthElevationRow}
         ${moonRow}
       </div>
     `
+  }
+
+  // "Sunrise in / 2h 15m" (label names the event, value is the countdown). With no event in
+  // reach (deep polar day/night) the label falls back to "Next event" and the value to '-',
+  // like every other field without data.
+  private renderNextEvent (): TemplateResult {
+    const nextEvent = this.sunTimes.nextEvent
+    const now = this.sunTimes.now
+    if (!nextEvent || !now) {
+      return HelperFunctions.renderFieldElement(this.i18n, EHorizonCardI18NKeys.NextEvent, undefined)
+    }
+    const labelKey = nextEvent.type === 'sunrise'
+      ? EHorizonCardI18NKeys.SunriseIn
+      : EHorizonCardI18NKeys.SunsetIn
+    const countdown = HelperFunctions.formatCountdownDuration(nextEvent.time.getTime() - now.getTime())
+    return HelperFunctions.renderFieldElement(this.i18n, EHorizonCardI18NKeys.NextEvent, countdown, labelKey)
+  }
+
+  // "Day length / 9h 42m (+2m)": daylight today and its change versus yesterday.
+  private renderDayLength (): TemplateResult {
+    const { dayLengthMs, dayLengthDeltaMs } = this.sunTimes
+    if (dayLengthMs === undefined) {
+      return HelperFunctions.renderFieldElement(this.i18n, EHorizonCardI18NKeys.DayLength, undefined)
+    }
+    const delta = dayLengthDeltaMs === undefined
+      ? ''
+      : ` (${HelperFunctions.formatDayLengthDelta(dayLengthDeltaMs)})`
+    return HelperFunctions.renderFieldElement(this.i18n, EHorizonCardI18NKeys.DayLength,
+      `${HelperFunctions.formatDuration(dayLengthMs)}${delta}`)
   }
 
   private renderRow (...args: (typeof nothing | TemplateResult)[]) {

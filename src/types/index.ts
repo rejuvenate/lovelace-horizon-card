@@ -8,6 +8,9 @@ export type THorizonCardFields = {
   noon?: boolean
   dusk?: boolean
 
+  next_event?: boolean
+  day_length?: boolean
+
   azimuth?: boolean
   sun_azimuth?: boolean
   moon_azimuth?: boolean
@@ -46,6 +49,13 @@ export interface IHorizonCardConfig extends LovelaceCardConfig {
   fields?: THorizonCardFields | false
 }
 
+// The next sunrise or sunset after `now` (the countdown field / compact mode). Absent when no
+// such event occurs within the search window (deep polar day/night, see HorizonCard).
+export type TSunEvent = {
+  readonly type: 'sunrise' | 'sunset'
+  readonly time: Date
+}
+
 export type TSunTimes = {
   now: Date
   dawn?: Date
@@ -54,6 +64,10 @@ export type TSunTimes = {
   noon: Date
   sunrise?: Date
   sunset?: Date
+  nextEvent?: TSunEvent
+  // Length of daylight (sunset - sunrise) and its change versus the previous day, in ms.
+  dayLengthMs?: number
+  dayLengthDeltaMs?: number
 }
 
 export type TSunData = {
@@ -143,6 +157,10 @@ export enum EHorizonCardI18NKeys {
   Noon = 'noon',
   Sunrise = 'sunrise',
   Sunset = 'sunset',
+  NextEvent = 'next_event',
+  SunriseIn = 'sunrise_in',
+  SunsetIn = 'sunset_in',
+  DayLength = 'day_length',
   Moonrise = 'moonrise',
   Moonset = 'moonset'
 }
