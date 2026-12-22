@@ -15,6 +15,7 @@ import type {
   THorizonCardFields,
   TMoonData,
   TMoonPosition,
+  TSunEvent,
   TSunPosition,
   TSunTimes
 } from '../../types'
@@ -117,6 +118,18 @@ export class HorizonCard extends LitElement {
     }
 
     if (fieldConfig.dawn || fieldConfig.noon || fieldConfig.dusk) {
+      height += 1
+    }
+
+    if (fieldConfig.next_event || fieldConfig.day_length) {
+      height += 1
+    }
+
+    if (fieldConfig.golden_hour) {
+      height += 1
+    }
+
+    if (fieldConfig.blue_hour) {
       height += 1
     }
 
@@ -262,6 +275,15 @@ export class HorizonCard extends LitElement {
     this.debug(() => `calculateStatePartial() :: ${now?.toISOString()} ${this.timeZone()} :: ${latitude}, ${longitude}`)
 
     const times = this.readSunTimes(now, latitude, longitude, this.elevation())
+    const fieldConfig = this.expandedFieldConfig()
+    if (fieldConfig.next_event) {
+      times.nextEvent = this.computeNextSunEvent(times, latitude, longitude, this.elevation())
+    }
+    if (fieldConfig.day_length) {
+      const dayLength = this.computeDayLength(times, latitude, longitude, this.elevation())
+      times.dayLengthMs = dayLength.todayMs
+      times.dayLengthDeltaMs = dayLength.todayMs - dayLength.yesterdayMs
+    }
 
     const sunCalcPosition = SunCalc.getPosition(times.now, latitude, longitude)
     const azimuth = this.roundDegree(sunCalcPosition['azimuthDegrees'])
@@ -326,11 +348,98 @@ export class HorizonCard extends LitElement {
       noon: this.validOrUndefined(data['solarNoon']),
       sunrise: this.validOrUndefined(data['sunriseStart']),
       sunset: this.validOrUndefined(data['sunsetEnd']),
+      goldenHourMorning: this.rangeOrUndefined(data['goldenHourDawnStart'], data['goldenHourDawnEnd']),
+      goldenHourEvening: this.rangeOrUndefined(data['goldenHourDuskStart'], data['goldenHourDuskEnd']),
+      blueHourMorning: this.rangeOrUndefined(data['blueHourDawnStart'], data['blueHourDawnEnd']),
+      blueHourEvening: this.rangeOrUndefined(data['blueHourDuskStart'], data['blueHourDuskEnd'])
     }
   }
 
   private validOrUndefined (event) {
-    return event.valid ? event.value : undefined
+    return event?.valid ? event.value : undefined
+  }
+
+  // A golden/blue hour window, present only when both bounds occur that day.
+  private rangeOrUndefined (start, end) {
+    const startDate = this.validOrUndefined(start)
+    const endDate = this.validOrUndefined(end)
+    return startDate && endDate ? { start: startDate, end: endDate } : undefined
+  }
+
+  // The next sunrise or sunset after `times.now`. Today's events usually suffice; after sunset
+  // (or in polar day/night, where a day may have neither event) the search walks forward one
+  // solar day at a time, anchored on solar noon so time zones and DST never shift the day. The
+  // window covers a full year, so even at the poles the next event is found; it is only walked
+  // that far when the countdown field is enabled and no event is near (each step is one cheap
+  // SunCalc call).
+  private computeNextSunEvent (times: TSunTimes, latitude: number, longitude: number,
+                               elevation: number): TSunEvent | undefined {
+    const candidates: TSunEvent[] = []
+    if (times.sunrise) {
+      candidates.push({ type: 'sunrise', time: times.sunrise })
+    }
+    if (times.sunset) {
+      candidates.push({ type: 'sunset', time: times.sunset })
+    }
+    const today = HelperFunctions.pickNextSunEvent(times.now, candidates)
+    if (today) {
+      return today
+    }
+
+    for (let dayOffset = 1; dayOffset <= 370; dayOffset++) {
+      const anchor = new Date(times.noon.getTime() + dayOffset * Constants.MS_24_HOURS)
+      const dayTimes = SunCalc.getSunTimes(anchor, latitude, longitude, elevation, false, false, true)
+      const dayCandidates: TSunEvent[] = []
+      const sunrise = this.validOrUndefined(dayTimes['sunriseStart'])
+      const sunset = this.validOrUndefined(dayTimes['sunsetEnd'])
+      if (sunrise) {
+        dayCandidates.push({ type: 'sunrise', time: sunrise })
+      }
+      if (sunset) {
+        dayCandidates.push({ type: 'sunset', time: sunset })
+      }
+      const next = HelperFunctions.pickNextSunEvent(times.now, dayCandidates)
+      if (next) {
+        return next
+      }
+    }
+    return undefined
+  }
+
+  // Daylight length today and yesterday (for the day_length field's "+2m vs yesterday").
+  // Yesterday is anchored on today's solar noon minus 24h, matching computeNextSunEvent.
+  private computeDayLength (times: TSunTimes, latitude: number, longitude: number,
+                            elevation: number): { todayMs: number, yesterdayMs: number } {
+    const todayMs = this.dayLengthMs(times.sunrise, times.sunset, times.noon, latitude, longitude)
+    const yesterdayNoon = new Date(times.noon.getTime() - Constants.MS_24_HOURS)
+    const yesterday = SunCalc.getSunTimes(yesterdayNoon, latitude, longitude, elevation, false, false, true)
+    const yesterdayMs = this.dayLengthMs(
+      this.validOrUndefined(yesterday['sunriseStart']),
+      this.validOrUndefined(yesterday['sunsetEnd']),
+      yesterdayNoon, latitude, longitude)
+    return { todayMs, yesterdayMs }
+  }
+
+  // Sunset minus sunrise when both occur. In polar day/night (or on the transition days, when
+  // only one of them occurs) there is no such pair, so the lit part of the solar day is sampled
+  // instead: the Sun counts as up while its altitude is above the sunrise/sunset threshold
+  // (-0.833°, the angle SunCalc uses for sunriseStart/sunsetEnd). Five-minute samples keep the
+  // result within a few minutes of the true value on those rare days, and give exactly 24h/0h
+  // in deep polar day/night.
+  private dayLengthMs (sunrise: Date | undefined, sunset: Date | undefined, noon: Date,
+                       latitude: number, longitude: number): number {
+    if (sunrise && sunset) {
+      return sunset.getTime() - sunrise.getTime()
+    }
+    const stepMs = 5 * 60 * 1000
+    let litMs = 0
+    for (let offsetMs = -Constants.MS_12_HOURS; offsetMs < Constants.MS_12_HOURS; offsetMs += stepMs) {
+      const altitude = SunCalc.getPosition(new Date(noon.getTime() + offsetMs), latitude, longitude).altitudeDegrees
+      if (altitude > -0.833) {
+        litMs += stepMs
+      }
+    }
+    return litMs
   }
 
   private findPointOnCurve (time: Date, noon: Date, useUnscaledPath?: boolean | false) {
@@ -647,7 +756,7 @@ export class HorizonCard extends LitElement {
     if (this.config.fields === false) {
       // `fields: false` hides every field at once.
       return {
-        sunrise: false, sunset: false, dawn: false, noon: false, dusk: false,
+        sunrise: false, sunset: false, dawn: false, noon: false, dusk: false, next_event: false, day_length: false, golden_hour: false, blue_hour: false,
         azimuth: false, sun_azimuth: false, moon_azimuth: false,
         elevation: false, sun_elevation: false, moon_elevation: false,
         moonrise: false, moonset: false, moon_phase: false

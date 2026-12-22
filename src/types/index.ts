@@ -8,6 +8,11 @@ export type THorizonCardFields = {
   noon?: boolean
   dusk?: boolean
 
+  next_event?: boolean
+  day_length?: boolean
+  golden_hour?: boolean
+  blue_hour?: boolean
+
   azimuth?: boolean
   sun_azimuth?: boolean
   moon_azimuth?: boolean
@@ -46,6 +51,18 @@ export interface IHorizonCardConfig extends LovelaceCardConfig {
   fields?: THorizonCardFields | false
 }
 
+// The next sunrise or sunset after `now` (the countdown field / compact mode). Absent when no
+// such event occurs within the search window (deep polar day/night, see HorizonCard).
+export type TSunEvent = {
+  readonly type: 'sunrise' | 'sunset'
+  readonly time: Date
+}
+
+export type TTimeRange = {
+  readonly start: Date
+  readonly end: Date
+}
+
 export type TSunTimes = {
   now: Date
   dawn?: Date
@@ -54,6 +71,17 @@ export type TSunTimes = {
   noon: Date
   sunrise?: Date
   sunset?: Date
+  nextEvent?: TSunEvent
+  // Length of daylight (sunset - sunrise) and its change versus the previous day, in ms.
+  dayLengthMs?: number
+  dayLengthDeltaMs?: number
+  // Golden/blue hour windows (morning and evening), as provided by SunCalc: golden hour is the
+  // Sun between -1° and +6° altitude, blue hour between -8° and -4°. A window is absent when
+  // the Sun never crosses that altitude band that day (e.g. golden hour in high-latitude winter).
+  goldenHourMorning?: TTimeRange
+  goldenHourEvening?: TTimeRange
+  blueHourMorning?: TTimeRange
+  blueHourEvening?: TTimeRange
 }
 
 export type TSunData = {
@@ -143,6 +171,12 @@ export enum EHorizonCardI18NKeys {
   Noon = 'noon',
   Sunrise = 'sunrise',
   Sunset = 'sunset',
+  NextEvent = 'next_event',
+  SunriseIn = 'sunrise_in',
+  SunsetIn = 'sunset_in',
+  DayLength = 'day_length',
+  GoldenHour = 'golden_hour',
+  BlueHour = 'blue_hour',
   Moonrise = 'moonrise',
   Moonset = 'moonset'
 }

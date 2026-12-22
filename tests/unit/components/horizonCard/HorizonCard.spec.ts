@@ -117,7 +117,7 @@ describe('HorizonCard', () => {
         .toThrow('Latitude and longitude must be both set or unset')
     })
 
-    const fields = ['sunrise', 'sunset', 'dawn', 'noon', 'dusk', 'azimuth', 'elevation', 'moonrise', 'moonset', 'moon_phase']
+    const fields = ['sunrise', 'sunset', 'dawn', 'noon', 'dusk', 'next_event', 'day_length', 'golden_hour', 'blue_hour', 'golden_hour', 'blue_hour', 'azimuth', 'elevation', 'moonrise', 'moonset', 'moon_phase']
     for (const field of fields) {
       it(`uses the provided value for ${field}`, () => {
         const config = {
@@ -184,7 +184,7 @@ describe('HorizonCard', () => {
       horizonCard.setConfig(config)
       horizonCard.hass = SaneHomeAssistant
       const expandedConfig = horizonCard['expandedConfig']()
-      const allFields = ['sunrise', 'sunset', 'dawn', 'noon', 'dusk',
+      const allFields = ['sunrise', 'sunset', 'dawn', 'noon', 'dusk', 'next_event', 'day_length',
         'azimuth', 'sun_azimuth', 'moon_azimuth',
         'elevation', 'sun_elevation', 'moon_elevation',
         'moonrise', 'moonset', 'moon_phase']
@@ -793,6 +793,28 @@ describe('HorizonCard', () => {
       expect(horizonCard.getCardSize()).toEqual(4)
     })
 
+    it('compute size when the next_event field is added', () => {
+      horizonCard.setConfig({ fields: { next_event: true } } as IHorizonCardConfig)
+
+      expect(horizonCard.getCardSize()).toEqual(7)
+    })
+
+    it('compute size when the day_length field is added (same row as next_event)', () => {
+      horizonCard.setConfig({ fields: { day_length: true } } as IHorizonCardConfig)
+      expect(horizonCard.getCardSize()).toEqual(7)
+
+      horizonCard.setConfig({ fields: { day_length: true, next_event: true } } as IHorizonCardConfig)
+      expect(horizonCard.getCardSize()).toEqual(7)
+    })
+
+    it('compute size when golden_hour and blue_hour fields are added (one row each)', () => {
+      horizonCard.setConfig({ fields: { golden_hour: true } } as IHorizonCardConfig)
+      expect(horizonCard.getCardSize()).toEqual(7)
+
+      horizonCard.setConfig({ fields: { golden_hour: true, blue_hour: true } } as IHorizonCardConfig)
+      expect(horizonCard.getCardSize()).toEqual(8)
+    })
+
     it(`compute size when a title is set`, () => {
       horizonCard.setConfig({
         title: 'Fancy Card'
@@ -933,7 +955,11 @@ describe('HorizonCard', () => {
         midnight: new Date('2023-04-06T00:30:00Z'),
         noon: new Date('2023-04-05T12:30:00Z'),
         sunrise: new Date('2023-04-05T06:30:00Z'),
-        sunset: new Date('2023-04-05T18:30:00Z')
+        sunset: new Date('2023-04-05T18:30:00Z'),
+        goldenHourMorning: { start: new Date('2023-04-05T06:25:00Z'), end: new Date('2023-04-05T07:15:00Z') },
+        goldenHourEvening: { start: new Date('2023-04-05T17:45:00Z'), end: new Date('2023-04-05T18:35:00Z') },
+        blueHourMorning: { start: new Date('2023-04-05T05:30:00Z'), end: new Date('2023-04-05T05:55:00Z') },
+        blueHourEvening: { start: new Date('2023-04-05T19:05:00Z'), end: new Date('2023-04-05T19:30:00Z') }
       })
     })
 
@@ -950,7 +976,11 @@ describe('HorizonCard', () => {
         midnight: new Date('2023-04-06T00:30:00Z'),
         noon: new Date('2023-04-05T12:30:00Z'),
         sunrise: new Date('2023-04-05T06:30:00Z'),
-        sunset: new Date('2023-04-05T18:30:00Z')
+        sunset: new Date('2023-04-05T18:30:00Z'),
+        goldenHourMorning: { start: new Date('2023-04-05T06:25:00Z'), end: new Date('2023-04-05T07:15:00Z') },
+        goldenHourEvening: { start: new Date('2023-04-05T17:45:00Z'), end: new Date('2023-04-05T18:35:00Z') },
+        blueHourMorning: { start: new Date('2023-04-05T05:30:00Z'), end: new Date('2023-04-05T05:55:00Z') },
+        blueHourEvening: { start: new Date('2023-04-05T19:05:00Z'), end: new Date('2023-04-05T19:30:00Z') }
       })
     })
   })
@@ -1123,6 +1153,131 @@ describe('HorizonCard', () => {
     })
   })
 
+  describe('computeNextSunEvent', () => {
+    // The SunCalc mock puts sunrise at 06:30 UTC and sunset at 18:30 UTC every day.
+    const timesAt = (now: string): TSunTimes => ({
+      now: new Date(now),
+      midnight: new Date('2023-04-06T00:30:00Z'),
+      noon: new Date('2023-04-05T12:30:00Z'),
+      sunrise: new Date('2023-04-05T06:30:00Z'),
+      sunset: new Date('2023-04-05T18:30:00Z')
+    })
+
+    it('points at today\'s sunrise before dawn', () => {
+      const result = horizonCard['computeNextSunEvent'](timesAt('2023-04-05T05:00:00Z'), 0, 0, 0)
+      expect(result).toEqual({ type: 'sunrise', time: new Date('2023-04-05T06:30:00Z') })
+    })
+
+    it('points at today\'s sunset during the day', () => {
+      const result = horizonCard['computeNextSunEvent'](timesAt('2023-04-05T10:00:00Z'), 0, 0, 0)
+      expect(result).toEqual({ type: 'sunset', time: new Date('2023-04-05T18:30:00Z') })
+    })
+
+    it('points at tomorrow\'s sunrise after sunset', () => {
+      const result = horizonCard['computeNextSunEvent'](timesAt('2023-04-05T20:00:00Z'), 0, 0, 0)
+      expect(result).toEqual({ type: 'sunrise', time: new Date('2023-04-06T06:30:00Z') })
+    })
+
+    it('walks forward through polar days with no sunrise or sunset', () => {
+      const times = timesAt('2023-04-05T10:00:00Z')
+      delete times.sunrise
+      delete times.sunset
+      // No event for the next two days either; the mock's regular day resumes after that.
+      let calls = 0
+      jest.spyOn(SunCalcMock, 'getSunTimes').mockImplementation(((...args: unknown[]) => {
+        calls++
+        if (calls <= 2) {
+          return {
+            sunriseStart: { value: new Date(0), valid: false },
+            sunsetEnd: { value: new Date(0), valid: false }
+          }
+        }
+        return {
+          sunriseStart: SunCalcMock.time(args[0], '06:30:00'),
+          sunsetEnd: SunCalcMock.time(args[0], '18:30:00')
+        }
+      }) as typeof SunCalcMock.getSunTimes)
+      const result = horizonCard['computeNextSunEvent'](times, 85, 0, 0)
+      expect(result).toEqual({ type: 'sunrise', time: new Date('2023-04-08T06:30:00Z') })
+    })
+
+    it('returns undefined when no event occurs within the search window', () => {
+      const times = timesAt('2023-04-05T10:00:00Z')
+      delete times.sunrise
+      delete times.sunset
+      jest.spyOn(SunCalcMock, 'getSunTimes').mockReturnValue({
+        sunriseStart: { value: new Date(0), valid: false },
+        sunsetEnd: { value: new Date(0), valid: false }
+      } as ReturnType<typeof SunCalcMock.getSunTimes>)
+      expect(horizonCard['computeNextSunEvent'](times, 90, 0, 0)).toBeUndefined()
+    })
+
+    it('is only computed when the next_event field is enabled', () => {
+      horizonCard.hass = SaneHomeAssistant
+      horizonCard.setConfig({
+        type: HorizonCard.cardType, graph: false, now: new Date('2023-04-05T10:00:00Z')
+      } as IHorizonCardConfig)
+      horizonCard['calculateStatePartial']()
+      expect(horizonCard['data'].sunData.times.nextEvent).toBeUndefined()
+
+      horizonCard.setConfig({
+        type: HorizonCard.cardType, graph: false, now: new Date('2023-04-05T10:00:00Z'),
+        fields: { next_event: true }
+      } as IHorizonCardConfig)
+      horizonCard['calculateStatePartial']()
+      expect(horizonCard['data'].sunData.times.nextEvent)
+        .toEqual({ type: 'sunset', time: new Date('2023-04-05T18:30:00Z') })
+    })
+  })
+
+  describe('computeDayLength', () => {
+    // The SunCalc mock puts sunrise at 06:30 UTC and sunset at 18:30 UTC every day (12h days),
+    // and the Sun at a constant 45° altitude.
+    const times: TSunTimes = {
+      now: new Date('2023-04-05T10:00:00Z'),
+      midnight: new Date('2023-04-06T00:30:00Z'),
+      noon: new Date('2023-04-05T12:30:00Z'),
+      sunrise: new Date('2023-04-05T06:30:00Z'),
+      sunset: new Date('2023-04-05T18:30:00Z')
+    }
+
+    it('is sunset minus sunrise, with yesterday for the delta', () => {
+      const result = horizonCard['computeDayLength'](times, 0, 0, 0)
+      expect(result).toEqual({ todayMs: 12 * 60 * 60000, yesterdayMs: 12 * 60 * 60000 })
+    })
+
+    it('samples the lit part of the day in polar day (no sunrise/sunset)', () => {
+      const polarTimes = { ...times, sunrise: undefined, sunset: undefined }
+      const result = horizonCard['computeDayLength'](polarTimes, 85, 0, 0)
+      // Mock altitude is a constant 45°, so the whole sampled day is lit.
+      expect(result.todayMs).toEqual(24 * 60 * 60000)
+    })
+
+    it('samples zero daylight in polar night', () => {
+      jest.spyOn(SunCalcMock, 'getPosition').mockReturnValue({ azimuthDegrees: 180, altitudeDegrees: -45 })
+      const polarTimes = { ...times, sunrise: undefined, sunset: undefined }
+      const result = horizonCard['computeDayLength'](polarTimes, 85, 0, 0)
+      expect(result.todayMs).toEqual(0)
+    })
+
+    it('is only computed when the day_length field is enabled', () => {
+      horizonCard.hass = SaneHomeAssistant
+      horizonCard.setConfig({
+        type: HorizonCard.cardType, graph: false, now: new Date('2023-04-05T10:00:00Z')
+      } as IHorizonCardConfig)
+      horizonCard['calculateStatePartial']()
+      expect(horizonCard['data'].sunData.times.dayLengthMs).toBeUndefined()
+
+      horizonCard.setConfig({
+        type: HorizonCard.cardType, graph: false, now: new Date('2023-04-05T10:00:00Z'),
+        fields: { day_length: true }
+      } as IHorizonCardConfig)
+      horizonCard['calculateStatePartial']()
+      expect(horizonCard['data'].sunData.times.dayLengthMs).toEqual(12 * 60 * 60000)
+      expect(horizonCard['data'].sunData.times.dayLengthDeltaMs).toEqual(0)
+    })
+  })
+
   describe('convertSunCalcTimes', () => {
     const sunCalcTimes = ['civilDawn', 'civilDusk', 'nadir', 'solarNoon', 'sunriseStart', 'sunsetEnd']
     const times = ['dawn', 'dusk', 'midnight', 'noon', 'sunrise', 'sunset']
@@ -1156,6 +1311,55 @@ describe('HorizonCard', () => {
         expect(result['now']).toEqual(new Date(1))
       })
     }
+  })
+
+  describe('golden/blue hour conversion', () => {
+    it('maps the SunCalc golden/blue windows into morning/evening ranges', () => {
+      horizonCard.hass = SaneHomeAssistant
+      horizonCard.setConfig({} as IHorizonCardConfig)
+      const now = new Date('2023-04-05T13:00:00Z')
+      jest.spyOn(horizonCard as any, 'now').mockReturnValue(now)
+
+      const result = horizonCard['readSunTimes'](now, 0, 0, 0)
+
+      expect(result.goldenHourMorning).toEqual({
+        start: new Date('2023-04-05T06:25:00Z'), end: new Date('2023-04-05T07:15:00Z')
+      })
+      expect(result.goldenHourEvening).toEqual({
+        start: new Date('2023-04-05T17:45:00Z'), end: new Date('2023-04-05T18:35:00Z')
+      })
+      expect(result.blueHourMorning).toEqual({
+        start: new Date('2023-04-05T05:30:00Z'), end: new Date('2023-04-05T05:55:00Z')
+      })
+      expect(result.blueHourEvening).toEqual({
+        start: new Date('2023-04-05T19:05:00Z'), end: new Date('2023-04-05T19:30:00Z')
+      })
+    })
+
+    it('omits a window when either bound is invalid', () => {
+      jest.spyOn(horizonCard as any, 'now').mockReturnValue(new Date(1))
+      const raw = {
+        civilDawn: { value: new Date(0), valid: true },
+        civilDusk: { value: new Date(0), valid: true },
+        nadir: { value: new Date(0), valid: true },
+        solarNoon: { value: new Date(0), valid: true },
+        sunriseStart: { value: new Date(0), valid: true },
+        sunsetEnd: { value: new Date(0), valid: true },
+        goldenHourDawnStart: { value: new Date(0), valid: true },
+        goldenHourDawnEnd: { value: new Date(0), valid: false },
+        goldenHourDuskStart: { value: new Date(0), valid: false },
+        goldenHourDuskEnd: { value: new Date(0), valid: true },
+        blueHourDawnStart: { value: new Date(0), valid: true },
+        blueHourDawnEnd: { value: new Date(0), valid: true },
+        blueHourDuskStart: { value: new Date(0), valid: false },
+        blueHourDuskEnd: { value: new Date(0), valid: false }
+      }
+      const result = horizonCard['convertSunCalcTimes'](raw)
+      expect(result.goldenHourMorning).toBeUndefined()
+      expect(result.goldenHourEvening).toBeUndefined()
+      expect(result.blueHourMorning).toEqual({ start: new Date(0), end: new Date(0) })
+      expect(result.blueHourEvening).toBeUndefined()
+    })
   })
 
   describe('sunriseForComputation', () => {
@@ -1203,6 +1407,10 @@ describe('HorizonCard', () => {
           now: new Date('2023-04-05T13:00:00.000Z'),
           sunrise: new Date('2023-04-05T06:30:00.000Z'),
           sunset: new Date('2023-04-05T18:30:00.000Z'),
+          goldenHourMorning: { start: new Date('2023-04-05T06:25:00.000Z'), end: new Date('2023-04-05T07:15:00.000Z') },
+          goldenHourEvening: { start: new Date('2023-04-05T17:45:00.000Z'), end: new Date('2023-04-05T18:35:00.000Z') },
+          blueHourMorning: { start: new Date('2023-04-05T05:30:00.000Z'), end: new Date('2023-04-05T05:55:00.000Z') },
+          blueHourEvening: { start: new Date('2023-04-05T19:05:00.000Z'), end: new Date('2023-04-05T19:30:00.000Z') }
         },
         hueReduce: 0,
         saturationReduce: 0,

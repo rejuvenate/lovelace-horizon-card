@@ -122,6 +122,119 @@ describe('HorizonCardFooter', () => {
       })
     }
 
+    it('renders the next_event countdown naming the upcoming event', async () => {
+      const config = { fields: { ...falseFields, next_event: true } } as unknown as IHorizonCardConfig
+      const data = {
+        sunData: {
+          times: {
+            now: new Date('2023-06-07T16:15:00Z'),
+            nextEvent: { type: 'sunset', time: new Date('2023-06-07T18:30:00Z') }
+          }
+        },
+        moonData: { times: {} }
+      } as unknown as THorizonCardData
+
+      const html = await TemplateResultTestHelper.renderElement(new HorizonCardFooter(config, data, i18n))
+
+      expect(html).toContain('horizon-card-field-next_event')
+      expect(html).toContain('sunset_in')
+      expect(html).toContain('2h 15m')
+      expect(html).toMatchSnapshot()
+    })
+
+    it('renders next_event as - when no event is in reach (polar day/night)', async () => {
+      const config = { fields: { ...falseFields, next_event: true } } as unknown as IHorizonCardConfig
+      const data = {
+        sunData: { times: { now: new Date('2023-06-07T16:15:00Z') } },
+        moonData: { times: {} }
+      } as unknown as THorizonCardData
+
+      const html = await TemplateResultTestHelper.renderElement(new HorizonCardFooter(config, data, i18n))
+
+      expect(html).toContain('next_event')
+      expect(html).toContain('-')
+      expect(html).toMatchSnapshot()
+    })
+
+    it('does not render next_event when the field is off, even with data', async () => {
+      const config = { fields: { ...falseFields } } as unknown as IHorizonCardConfig
+      const data = {
+        sunData: {
+          times: {
+            now: new Date('2023-06-07T16:15:00Z'),
+            nextEvent: { type: 'sunset', time: new Date('2023-06-07T18:30:00Z') }
+          }
+        },
+        moonData: { times: {} }
+      } as unknown as THorizonCardData
+
+      const html = await TemplateResultTestHelper.renderElement(new HorizonCardFooter(config, data, i18n))
+
+      expect(html).not.toContain('next_event')
+    })
+
+    it('renders the day_length field with its change versus yesterday', async () => {
+      const config = { fields: { ...falseFields, day_length: true } } as unknown as IHorizonCardConfig
+      const data = {
+        sunData: { times: { dayLengthMs: (9 * 60 + 42) * 60000, dayLengthDeltaMs: 2 * 60000 } },
+        moonData: { times: {} }
+      } as unknown as THorizonCardData
+
+      const html = await TemplateResultTestHelper.renderElement(new HorizonCardFooter(config, data, i18n))
+
+      expect(html).toContain('horizon-card-field-day_length')
+      expect(html).toContain('9h 42m (+2m)')
+      expect(html).toMatchSnapshot()
+    })
+
+    it('renders day_length as - when no data is provided', async () => {
+      const config = { fields: { ...falseFields, day_length: true } } as unknown as IHorizonCardConfig
+      const data = { sunData: { times: {} }, moonData: { times: {} } } as unknown as THorizonCardData
+
+      const html = await TemplateResultTestHelper.renderElement(new HorizonCardFooter(config, data, i18n))
+
+      expect(html).toContain('day_length')
+      expect(html).toContain('-')
+      expect(html).toMatchSnapshot()
+    })
+
+    it('renders the golden_hour and blue_hour windows, morning and evening', async () => {
+      const config = {
+        fields: { ...falseFields, golden_hour: true, blue_hour: true }
+      } as unknown as IHorizonCardConfig
+      const range = (start: string, end: string) => ({ start: new Date(start), end: new Date(end) })
+      const data = {
+        sunData: {
+          times: {
+            goldenHourMorning: range('2023-06-07T06:25:00Z', '2023-06-07T07:15:00Z'),
+            goldenHourEvening: range('2023-06-07T17:45:00Z', '2023-06-07T18:35:00Z'),
+            blueHourMorning: range('2023-06-07T05:30:00Z', '2023-06-07T05:55:00Z')
+            // no blueHourEvening: that window does not occur, it is omitted
+          }
+        },
+        moonData: { times: {} }
+      } as unknown as THorizonCardData
+
+      const html = await TemplateResultTestHelper.renderElement(new HorizonCardFooter(config, data, i18n))
+
+      // The mocked I18N formats a Date as its epoch ms, so assert structure, not clock times.
+      expect(html).toContain('horizon-card-field-golden_hour')
+      expect(html).toContain('horizon-card-field-blue_hour')
+      expect(html).toContain('·')
+      expect(html).toMatchSnapshot()
+    })
+
+    it('renders golden_hour as - when the Sun never reaches the band', async () => {
+      const config = { fields: { ...falseFields, golden_hour: true } } as unknown as IHorizonCardConfig
+      const data = { sunData: { times: {} }, moonData: { times: {} } } as unknown as THorizonCardData
+
+      const html = await TemplateResultTestHelper.renderElement(new HorizonCardFooter(config, data, i18n))
+
+      expect(html).toContain('golden_hour')
+      expect(html).toContain('-')
+      expect(html).toMatchSnapshot()
+    })
+
     it('renders nothing when no fields are configured', async () => {
       const config = { fields: { ...falseFields } } as IHorizonCardConfig
       const data = emptyData() as unknown as THorizonCardData
