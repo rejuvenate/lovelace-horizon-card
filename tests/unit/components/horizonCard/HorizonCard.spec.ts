@@ -117,7 +117,7 @@ describe('HorizonCard', () => {
         .toThrow('Latitude and longitude must be both set or unset')
     })
 
-    const fields = ['sunrise', 'sunset', 'dawn', 'noon', 'dusk', 'next_event', 'azimuth', 'elevation', 'moonrise', 'moonset', 'moon_phase']
+    const fields = ['sunrise', 'sunset', 'dawn', 'noon', 'dusk', 'next_event', 'day_length', 'azimuth', 'elevation', 'moonrise', 'moonset', 'moon_phase']
     for (const field of fields) {
       it(`uses the provided value for ${field}`, () => {
         const config = {
@@ -184,7 +184,7 @@ describe('HorizonCard', () => {
       horizonCard.setConfig(config)
       horizonCard.hass = SaneHomeAssistant
       const expandedConfig = horizonCard['expandedConfig']()
-      const allFields = ['sunrise', 'sunset', 'dawn', 'noon', 'dusk', 'next_event',
+      const allFields = ['sunrise', 'sunset', 'dawn', 'noon', 'dusk', 'next_event', 'day_length',
         'azimuth', 'sun_azimuth', 'moon_azimuth',
         'elevation', 'sun_elevation', 'moon_elevation',
         'moonrise', 'moonset', 'moon_phase']
@@ -799,6 +799,14 @@ describe('HorizonCard', () => {
       expect(horizonCard.getCardSize()).toEqual(7)
     })
 
+    it('compute size when the day_length field is added (same row as next_event)', () => {
+      horizonCard.setConfig({ fields: { day_length: true } } as IHorizonCardConfig)
+      expect(horizonCard.getCardSize()).toEqual(7)
+
+      horizonCard.setConfig({ fields: { day_length: true, next_event: true } } as IHorizonCardConfig)
+      expect(horizonCard.getCardSize()).toEqual(7)
+    })
+
     it(`compute size when a title is set`, () => {
       horizonCard.setConfig({
         title: 'Fancy Card'
@@ -1203,6 +1211,54 @@ describe('HorizonCard', () => {
       horizonCard['calculateStatePartial']()
       expect(horizonCard['data'].sunData.times.nextEvent)
         .toEqual({ type: 'sunset', time: new Date('2023-04-05T18:30:00Z') })
+    })
+  })
+
+  describe('computeDayLength', () => {
+    // The SunCalc mock puts sunrise at 06:30 UTC and sunset at 18:30 UTC every day (12h days),
+    // and the Sun at a constant 45° altitude.
+    const times: TSunTimes = {
+      now: new Date('2023-04-05T10:00:00Z'),
+      midnight: new Date('2023-04-06T00:30:00Z'),
+      noon: new Date('2023-04-05T12:30:00Z'),
+      sunrise: new Date('2023-04-05T06:30:00Z'),
+      sunset: new Date('2023-04-05T18:30:00Z')
+    }
+
+    it('is sunset minus sunrise, with yesterday for the delta', () => {
+      const result = horizonCard['computeDayLength'](times, 0, 0, 0)
+      expect(result).toEqual({ todayMs: 12 * 60 * 60000, yesterdayMs: 12 * 60 * 60000 })
+    })
+
+    it('samples the lit part of the day in polar day (no sunrise/sunset)', () => {
+      const polarTimes = { ...times, sunrise: undefined, sunset: undefined }
+      const result = horizonCard['computeDayLength'](polarTimes, 85, 0, 0)
+      // Mock altitude is a constant 45°, so the whole sampled day is lit.
+      expect(result.todayMs).toEqual(24 * 60 * 60000)
+    })
+
+    it('samples zero daylight in polar night', () => {
+      jest.spyOn(SunCalcMock, 'getPosition').mockReturnValue({ azimuthDegrees: 180, altitudeDegrees: -45 })
+      const polarTimes = { ...times, sunrise: undefined, sunset: undefined }
+      const result = horizonCard['computeDayLength'](polarTimes, 85, 0, 0)
+      expect(result.todayMs).toEqual(0)
+    })
+
+    it('is only computed when the day_length field is enabled', () => {
+      horizonCard.hass = SaneHomeAssistant
+      horizonCard.setConfig({
+        type: HorizonCard.cardType, graph: false, now: new Date('2023-04-05T10:00:00Z')
+      } as IHorizonCardConfig)
+      horizonCard['calculateStatePartial']()
+      expect(horizonCard['data'].sunData.times.dayLengthMs).toBeUndefined()
+
+      horizonCard.setConfig({
+        type: HorizonCard.cardType, graph: false, now: new Date('2023-04-05T10:00:00Z'),
+        fields: { day_length: true }
+      } as IHorizonCardConfig)
+      horizonCard['calculateStatePartial']()
+      expect(horizonCard['data'].sunData.times.dayLengthMs).toEqual(12 * 60 * 60000)
+      expect(horizonCard['data'].sunData.times.dayLengthDeltaMs).toEqual(0)
     })
   })
 

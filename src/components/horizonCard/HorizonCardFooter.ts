@@ -88,7 +88,8 @@ export class HorizonCardFooter {
       sunRight
     )
     const summaryRow = this.renderRow(
-      this.fields.next_event ? this.renderNextEvent() : nothing
+      this.fields.next_event ? this.renderNextEvent() : nothing,
+      this.fields.day_length ? this.renderDayLength() : nothing
     )
     const azimuthElevationRow = this.renderRow(
       this.fields.sun_azimuth || this.fields.moon_azimuth
@@ -136,6 +137,19 @@ export class HorizonCardFooter {
       : EHorizonCardI18NKeys.SunsetIn
     const countdown = HelperFunctions.formatCountdownDuration(nextEvent.time.getTime() - now.getTime())
     return HelperFunctions.renderFieldElement(this.i18n, EHorizonCardI18NKeys.NextEvent, countdown, labelKey)
+  }
+
+  // "Day length / 9h 42m (+2m)": daylight today and its change versus yesterday.
+  private renderDayLength (): TemplateResult {
+    const { dayLengthMs, dayLengthDeltaMs } = this.sunTimes
+    if (dayLengthMs === undefined) {
+      return HelperFunctions.renderFieldElement(this.i18n, EHorizonCardI18NKeys.DayLength, undefined)
+    }
+    const delta = dayLengthDeltaMs === undefined
+      ? ''
+      : ` (${HelperFunctions.formatDayLengthDelta(dayLengthDeltaMs)})`
+    return HelperFunctions.renderFieldElement(this.i18n, EHorizonCardI18NKeys.DayLength,
+      `${HelperFunctions.formatDuration(dayLengthMs)}${delta}`)
   }
 
   private renderRow (...args: (typeof nothing | TemplateResult)[]) {

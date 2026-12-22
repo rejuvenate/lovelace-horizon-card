@@ -103,6 +103,29 @@ export class HelperFunctions {
     return `${minutes}m`
   }
 
+  // A plain duration as `9h 42m`, rounded to the nearest minute (24h 00m in polar day).
+  public static formatDuration (durationMs: number): string {
+    const totalMinutes = Math.round(durationMs / 60000)
+    const hours = Math.floor(totalMinutes / 60)
+    const minutes = totalMinutes % 60
+    return `${hours}h ${String(minutes).padStart(2, '0')}m`
+  }
+
+  // A signed day-length change versus yesterday, e.g. `+2m`, `-3m`, `±0m` (or `+1h 05m` around
+  // the polar day/night transitions, where the change can exceed an hour).
+  public static formatDayLengthDelta (deltaMs: number): string {
+    const totalMinutes = Math.round(deltaMs / 60000)
+    if (totalMinutes === 0) {
+      return '±0m'
+    }
+    const sign = totalMinutes > 0 ? '+' : '-'
+    const absMinutes = Math.abs(totalMinutes)
+    if (absMinutes < 60) {
+      return `${sign}${absMinutes}m`
+    }
+    return `${sign}${Math.floor(absMinutes / 60)}h ${String(absMinutes % 60).padStart(2, '0')}m`
+  }
+
   public static isValidLanguage (language: string): boolean {
     return Object.keys(Constants.LOCALIZATION_LANGUAGES).includes(language)
   }

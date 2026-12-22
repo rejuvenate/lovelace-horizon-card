@@ -48,6 +48,7 @@ describe('HorizonCardEditor', () => {
       expect(data.field_sun_azimuth).toEqual(false)
       expect(data.field_moon_phase).toEqual(false)
       expect(data.field_next_event).toEqual(false)
+      expect(data.field_day_length).toEqual(false)
       expect(data.southern_flip).toEqual('auto')
       expect(data.dark_mode).toEqual('auto')
       expect(data.language).toEqual('auto')
@@ -61,7 +62,7 @@ describe('HorizonCardEditor', () => {
       const data = toFormData(makeEditor({ type: 'horizon-card' }), { type: 'horizon-card', fields: false })
       for (const key of ['field_sunrise', 'field_sunset', 'field_dawn', 'field_noon', 'field_dusk',
         'field_sun_azimuth', 'field_moon_azimuth', 'field_sun_elevation', 'field_moon_elevation',
-        'field_moonrise', 'field_moonset', 'field_moon_phase', 'field_next_event']) {
+        'field_moonrise', 'field_moonset', 'field_moon_phase', 'field_next_event', 'field_day_length']) {
         expect(data[key]).toEqual(false)
       }
     })
@@ -173,6 +174,13 @@ describe('HorizonCardEditor', () => {
       expect(roundTrip({ type: 'horizon-card', fields: { next_event: true } }))
         .toEqual({ type: 'horizon-card', fields: { next_event: true } })
       expect(roundTrip({ type: 'horizon-card', fields: { next_event: false } }))
+        .toEqual({ type: 'horizon-card' })
+    })
+
+    it('round-trips the day_length field toggle (default off, kept only when on)', () => {
+      expect(roundTrip({ type: 'horizon-card', fields: { day_length: true } }))
+        .toEqual({ type: 'horizon-card', fields: { day_length: true } })
+      expect(roundTrip({ type: 'horizon-card', fields: { day_length: false } }))
         .toEqual({ type: 'horizon-card' })
     })
 

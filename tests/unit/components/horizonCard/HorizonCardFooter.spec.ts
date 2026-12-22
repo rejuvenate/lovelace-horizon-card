@@ -173,6 +173,31 @@ describe('HorizonCardFooter', () => {
       expect(html).not.toContain('next_event')
     })
 
+    it('renders the day_length field with its change versus yesterday', async () => {
+      const config = { fields: { ...falseFields, day_length: true } } as unknown as IHorizonCardConfig
+      const data = {
+        sunData: { times: { dayLengthMs: (9 * 60 + 42) * 60000, dayLengthDeltaMs: 2 * 60000 } },
+        moonData: { times: {} }
+      } as unknown as THorizonCardData
+
+      const html = await TemplateResultTestHelper.renderElement(new HorizonCardFooter(config, data, i18n))
+
+      expect(html).toContain('horizon-card-field-day_length')
+      expect(html).toContain('9h 42m (+2m)')
+      expect(html).toMatchSnapshot()
+    })
+
+    it('renders day_length as - when no data is provided', async () => {
+      const config = { fields: { ...falseFields, day_length: true } } as unknown as IHorizonCardConfig
+      const data = { sunData: { times: {} }, moonData: { times: {} } } as unknown as THorizonCardData
+
+      const html = await TemplateResultTestHelper.renderElement(new HorizonCardFooter(config, data, i18n))
+
+      expect(html).toContain('day_length')
+      expect(html).toContain('-')
+      expect(html).toMatchSnapshot()
+    })
+
     it('renders nothing when no fields are configured', async () => {
       const config = { fields: { ...falseFields } } as IHorizonCardConfig
       const data = emptyData() as unknown as THorizonCardData

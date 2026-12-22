@@ -125,6 +125,28 @@ describe('HelperFunctions', () => {
     })
   })
 
+  describe('formatDuration', () => {
+    it('formats hours and zero-padded minutes, rounded to the nearest minute', () => {
+      expect(HelperFunctions.formatDuration((9 * 60 + 42) * 60000)).toEqual('9h 42m')
+      expect(HelperFunctions.formatDuration((9 * 60 + 42) * 60000 + 40000)).toEqual('9h 43m')
+      expect(HelperFunctions.formatDuration(24 * 60 * 60000)).toEqual('24h 00m')
+      expect(HelperFunctions.formatDuration(0)).toEqual('0h 00m')
+    })
+  })
+
+  describe('formatDayLengthDelta', () => {
+    it('formats signed minute changes', () => {
+      expect(HelperFunctions.formatDayLengthDelta(2 * 60000)).toEqual('+2m')
+      expect(HelperFunctions.formatDayLengthDelta(-3 * 60000)).toEqual('-3m')
+      expect(HelperFunctions.formatDayLengthDelta(10000)).toEqual('±0m')
+    })
+
+    it('formats hour-plus changes around the polar transitions', () => {
+      expect(HelperFunctions.formatDayLengthDelta(65 * 60000)).toEqual('+1h 05m')
+      expect(HelperFunctions.formatDayLengthDelta(-65 * 60000)).toEqual('-1h 05m')
+    })
+  })
+
   describe('isValidLanguage', () => {
     it('returns true the provided language is supported', () => {
       const result = HelperFunctions.isValidLanguage('es')

@@ -121,7 +121,7 @@ export class HorizonCard extends LitElement {
       height += 1
     }
 
-    if (fieldConfig.next_event) {
+    if (fieldConfig.next_event || fieldConfig.day_length) {
       height += 1
     }
 
@@ -267,8 +267,14 @@ export class HorizonCard extends LitElement {
     this.debug(() => `calculateStatePartial() :: ${now?.toISOString()} ${this.timeZone()} :: ${latitude}, ${longitude}`)
 
     const times = this.readSunTimes(now, latitude, longitude, this.elevation())
-    if (this.expandedFieldConfig().next_event) {
+    const fieldConfig = this.expandedFieldConfig()
+    if (fieldConfig.next_event) {
       times.nextEvent = this.computeNextSunEvent(times, latitude, longitude, this.elevation())
+    }
+    if (fieldConfig.day_length) {
+      const dayLength = this.computeDayLength(times, latitude, longitude, this.elevation())
+      times.dayLengthMs = dayLength.todayMs
+      times.dayLengthDeltaMs = dayLength.todayMs - dayLength.yesterdayMs
     }
 
     const sunCalcPosition = SunCalc.getPosition(times.now, latitude, longitude)
@@ -379,6 +385,42 @@ export class HorizonCard extends LitElement {
       }
     }
     return undefined
+  }
+
+  // Daylight length today and yesterday (for the day_length field's "+2m vs yesterday").
+  // Yesterday is anchored on today's solar noon minus 24h, matching computeNextSunEvent.
+  private computeDayLength (times: TSunTimes, latitude: number, longitude: number,
+                            elevation: number): { todayMs: number, yesterdayMs: number } {
+    const todayMs = this.dayLengthMs(times.sunrise, times.sunset, times.noon, latitude, longitude)
+    const yesterdayNoon = new Date(times.noon.getTime() - Constants.MS_24_HOURS)
+    const yesterday = SunCalc.getSunTimes(yesterdayNoon, latitude, longitude, elevation, false, false, true)
+    const yesterdayMs = this.dayLengthMs(
+      this.validOrUndefined(yesterday['sunriseStart']),
+      this.validOrUndefined(yesterday['sunsetEnd']),
+      yesterdayNoon, latitude, longitude)
+    return { todayMs, yesterdayMs }
+  }
+
+  // Sunset minus sunrise when both occur. In polar day/night (or on the transition days, when
+  // only one of them occurs) there is no such pair, so the lit part of the solar day is sampled
+  // instead: the Sun counts as up while its altitude is above the sunrise/sunset threshold
+  // (-0.833°, the angle SunCalc uses for sunriseStart/sunsetEnd). Five-minute samples keep the
+  // result within a few minutes of the true value on those rare days, and give exactly 24h/0h
+  // in deep polar day/night.
+  private dayLengthMs (sunrise: Date | undefined, sunset: Date | undefined, noon: Date,
+                       latitude: number, longitude: number): number {
+    if (sunrise && sunset) {
+      return sunset.getTime() - sunrise.getTime()
+    }
+    const stepMs = 5 * 60 * 1000
+    let litMs = 0
+    for (let offsetMs = -Constants.MS_12_HOURS; offsetMs < Constants.MS_12_HOURS; offsetMs += stepMs) {
+      const altitude = SunCalc.getPosition(new Date(noon.getTime() + offsetMs), latitude, longitude).altitudeDegrees
+      if (altitude > -0.833) {
+        litMs += stepMs
+      }
+    }
+    return litMs
   }
 
   private findPointOnCurve (time: Date, noon: Date, useUnscaledPath?: boolean | false) {
@@ -695,7 +737,7 @@ export class HorizonCard extends LitElement {
     if (this.config.fields === false) {
       // `fields: false` hides every field at once.
       return {
-        sunrise: false, sunset: false, dawn: false, noon: false, dusk: false, next_event: false,
+        sunrise: false, sunset: false, dawn: false, noon: false, dusk: false, next_event: false, day_length: false,
         azimuth: false, sun_azimuth: false, moon_azimuth: false,
         elevation: false, sun_elevation: false, moon_elevation: false,
         moonrise: false, moonset: false, moon_phase: false

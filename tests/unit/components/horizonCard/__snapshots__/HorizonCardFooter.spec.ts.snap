@@ -1,5 +1,20 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`HorizonCardFooter render renders day_length as - when no data is provided 1`] = `
+<div class="horizon-card-footer">
+  <div class="horizon-card-field-row">
+    <div class="horizon-card-text-container horizon-card-field-day_length">
+      <div class="horizon-card-field-name">
+        day_length
+      </div>
+      <div class="horizon-card-field-value ">
+        -
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
 exports[`HorizonCardFooter render renders next_event as - when no event is in reach (polar day/night) 1`] = `
 <div class="horizon-card-footer">
   <div class="horizon-card-field-row">
@@ -16,6 +31,21 @@ exports[`HorizonCardFooter render renders next_event as - when no event is in re
 `;
 
 exports[`HorizonCardFooter render renders nothing when no fields are configured 1`] = ``;
+
+exports[`HorizonCardFooter render renders the day_length field with its change versus yesterday 1`] = `
+<div class="horizon-card-footer">
+  <div class="horizon-card-field-row">
+    <div class="horizon-card-text-container horizon-card-field-day_length">
+      <div class="horizon-card-field-name">
+        day_length
+      </div>
+      <div class="horizon-card-field-value ">
+        9h 42m (+2m)
+      </div>
+    </div>
+  </div>
+</div>
+`;
 
 exports[`HorizonCardFooter render renders the next_event countdown naming the upcoming event 1`] = `
 <div class="horizon-card-footer">

@@ -9,6 +9,7 @@ export type THorizonCardFields = {
   dusk?: boolean
 
   next_event?: boolean
+  day_length?: boolean
 
   azimuth?: boolean
   sun_azimuth?: boolean
@@ -64,6 +65,9 @@ export type TSunTimes = {
   sunrise?: Date
   sunset?: Date
   nextEvent?: TSunEvent
+  // Length of daylight (sunset - sunrise) and its change versus the previous day, in ms.
+  dayLengthMs?: number
+  dayLengthDeltaMs?: number
 }
 
 export type TSunData = {
@@ -156,6 +160,7 @@ export enum EHorizonCardI18NKeys {
   NextEvent = 'next_event',
   SunriseIn = 'sunrise_in',
   SunsetIn = 'sunset_in',
+  DayLength = 'day_length',
   Moonrise = 'moonrise',
   Moonset = 'moonset'
 }
