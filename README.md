@@ -154,6 +154,8 @@ Supported settings inside the `fields` setting:
 | dusk           | _boolean_       | Show dusk time              | `true`               |
 | next_event     | _boolean_       | Show a countdown to the next sunrise or sunset (e.g. `Sunset in 2h 15m`) | `false` |
 | day_length     | _boolean_       | Show the length of daylight and its change versus yesterday (e.g. `9h 42m (+2m)`) | `false` |
+| golden_hour    | _boolean_       | Show the morning and evening golden hour windows | `false`      |
+| blue_hour      | _boolean_       | Show the morning and evening blue hour windows   | `false`      |
 | azimuth        | _boolean_       | Show Sun and Moon azimuth   | `false`              |
 | sun_azimuth    | _boolean_       | Show Sun azimuth            | Value of `azimuth`   |
 | moon_azimuth   | _boolean_       | Show Moon azimuth           | Value of `azimuth`   |
@@ -168,7 +170,11 @@ To hide **all** fields at once, set `fields: false` (instead of an object) — h
 
 The `next_event` countdown always points at the next sunrise or sunset, including tomorrow's
 sunrise after sunset; in polar day/night it counts down in days to the next event, however far
-away that is. The `day_length` field shows `24h 00m` in polar day and `0h 00m` in polar night.
+away that is. The `day_length` field shows `24h 00m` in polar day and `0h 00m` in polar night. Golden and
+blue hour follow the convention of the SunCalc library the card uses: golden hour is the Sun
+between -1° and +6° altitude, blue hour between -8° and -4°. Each field shows the morning and
+evening windows (e.g. `06:25–07:15 · 17:45–18:35`); a window the Sun never reaches that day —
+golden hour in high-latitude winter, for example — is omitted.
 
 _Example: [here](#example-config)_
 
@@ -242,6 +248,8 @@ fields:
   dusk: true
   next_event: true
   day_length: true
+  golden_hour: true
+  blue_hour: true
   azimuth: true
   sun_azimuth: true
   moon_azimuth: true

@@ -49,6 +49,8 @@ export class Constants {
       dusk: true,
       next_event: false,
       day_length: false,
+      golden_hour: false,
+      blue_hour: false,
       azimuth: false,
       elevation: false,
       moonrise: false,

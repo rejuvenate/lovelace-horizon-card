@@ -2,7 +2,7 @@ import type { TemplateResult } from 'lit'
 import { html, nothing } from 'lit'
 
 import { Constants } from '../constants'
-import type { TMoonPhase, TSunEvent } from '../types'
+import type { TMoonPhase, TSunEvent,TTimeRange } from '../types'
 import { EHorizonCardI18NKeys } from '../types'
 import type { I18N } from './I18N'
 
@@ -124,6 +124,11 @@ export class HelperFunctions {
       return `${sign}${absMinutes}m`
     }
     return `${sign}${Math.floor(absMinutes / 60)}h ${String(absMinutes % 60).padStart(2, '0')}m`
+  }
+
+  // A time window as `06:25–07:15`, in the card's time format and time zone.
+  public static formatTimeRange (i18n: I18N, range: TTimeRange): string {
+    return `${i18n.formatDateAsTime(range.start)}–${i18n.formatDateAsTime(range.end)}`
   }
 
   public static isValidLanguage (language: string): boolean {

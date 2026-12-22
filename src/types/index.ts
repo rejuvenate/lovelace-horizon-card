@@ -10,6 +10,8 @@ export type THorizonCardFields = {
 
   next_event?: boolean
   day_length?: boolean
+  golden_hour?: boolean
+  blue_hour?: boolean
 
   azimuth?: boolean
   sun_azimuth?: boolean
@@ -56,6 +58,11 @@ export type TSunEvent = {
   readonly time: Date
 }
 
+export type TTimeRange = {
+  readonly start: Date
+  readonly end: Date
+}
+
 export type TSunTimes = {
   now: Date
   dawn?: Date
@@ -68,6 +75,13 @@ export type TSunTimes = {
   // Length of daylight (sunset - sunrise) and its change versus the previous day, in ms.
   dayLengthMs?: number
   dayLengthDeltaMs?: number
+  // Golden/blue hour windows (morning and evening), as provided by SunCalc: golden hour is the
+  // Sun between -1° and +6° altitude, blue hour between -8° and -4°. A window is absent when
+  // the Sun never crosses that altitude band that day (e.g. golden hour in high-latitude winter).
+  goldenHourMorning?: TTimeRange
+  goldenHourEvening?: TTimeRange
+  blueHourMorning?: TTimeRange
+  blueHourEvening?: TTimeRange
 }
 
 export type TSunData = {
@@ -161,6 +175,8 @@ export enum EHorizonCardI18NKeys {
   SunriseIn = 'sunrise_in',
   SunsetIn = 'sunset_in',
   DayLength = 'day_length',
+  GoldenHour = 'golden_hour',
+  BlueHour = 'blue_hour',
   Moonrise = 'moonrise',
   Moonset = 'moonset'
 }

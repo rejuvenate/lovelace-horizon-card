@@ -18,7 +18,7 @@ export const HORIZON_CARD_EDITOR_TAG = 'horizon-card-editor'
 // 1:1 to a config key (no shared-vs-per-body coupling). Defaults mirror Constants.DEFAULT_CONFIG.fields
 // (sun times default on; positions and moon extras default off).
 const FIELD_DEFAULTS: Record<string, boolean> = {
-  sunrise: true, sunset: true, dawn: true, noon: true, dusk: true, next_event: false, day_length: false,
+  sunrise: true, sunset: true, dawn: true, noon: true, dusk: true, next_event: false, day_length: false, golden_hour: false, blue_hour: false,
   sun_azimuth: false, moon_azimuth: false, sun_elevation: false, moon_elevation: false,
   moonrise: false, moonset: false, moon_phase: false
 }
@@ -191,6 +191,8 @@ export class HorizonCardEditor extends LitElement {
       field_dusk: fieldValue('dusk'),
       field_next_event: fieldValue('next_event'),
       field_day_length: fieldValue('day_length'),
+      field_golden_hour: fieldValue('golden_hour'),
+      field_blue_hour: fieldValue('blue_hour'),
       field_sun_azimuth: fieldValue('sun_azimuth', 'azimuth'),
       field_moon_azimuth: fieldValue('moon_azimuth', 'azimuth'),
       field_sun_elevation: fieldValue('sun_elevation', 'elevation'),

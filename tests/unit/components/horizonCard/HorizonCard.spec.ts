@@ -117,7 +117,7 @@ describe('HorizonCard', () => {
         .toThrow('Latitude and longitude must be both set or unset')
     })
 
-    const fields = ['sunrise', 'sunset', 'dawn', 'noon', 'dusk', 'next_event', 'day_length', 'azimuth', 'elevation', 'moonrise', 'moonset', 'moon_phase']
+    const fields = ['sunrise', 'sunset', 'dawn', 'noon', 'dusk', 'next_event', 'day_length', 'golden_hour', 'blue_hour', 'golden_hour', 'blue_hour', 'azimuth', 'elevation', 'moonrise', 'moonset', 'moon_phase']
     for (const field of fields) {
       it(`uses the provided value for ${field}`, () => {
         const config = {
@@ -807,6 +807,14 @@ describe('HorizonCard', () => {
       expect(horizonCard.getCardSize()).toEqual(7)
     })
 
+    it('compute size when golden_hour and blue_hour fields are added (one row each)', () => {
+      horizonCard.setConfig({ fields: { golden_hour: true } } as IHorizonCardConfig)
+      expect(horizonCard.getCardSize()).toEqual(7)
+
+      horizonCard.setConfig({ fields: { golden_hour: true, blue_hour: true } } as IHorizonCardConfig)
+      expect(horizonCard.getCardSize()).toEqual(8)
+    })
+
     it(`compute size when a title is set`, () => {
       horizonCard.setConfig({
         title: 'Fancy Card'
@@ -947,7 +955,11 @@ describe('HorizonCard', () => {
         midnight: new Date('2023-04-06T00:30:00Z'),
         noon: new Date('2023-04-05T12:30:00Z'),
         sunrise: new Date('2023-04-05T06:30:00Z'),
-        sunset: new Date('2023-04-05T18:30:00Z')
+        sunset: new Date('2023-04-05T18:30:00Z'),
+        goldenHourMorning: { start: new Date('2023-04-05T06:25:00Z'), end: new Date('2023-04-05T07:15:00Z') },
+        goldenHourEvening: { start: new Date('2023-04-05T17:45:00Z'), end: new Date('2023-04-05T18:35:00Z') },
+        blueHourMorning: { start: new Date('2023-04-05T05:30:00Z'), end: new Date('2023-04-05T05:55:00Z') },
+        blueHourEvening: { start: new Date('2023-04-05T19:05:00Z'), end: new Date('2023-04-05T19:30:00Z') }
       })
     })
 
@@ -964,7 +976,11 @@ describe('HorizonCard', () => {
         midnight: new Date('2023-04-06T00:30:00Z'),
         noon: new Date('2023-04-05T12:30:00Z'),
         sunrise: new Date('2023-04-05T06:30:00Z'),
-        sunset: new Date('2023-04-05T18:30:00Z')
+        sunset: new Date('2023-04-05T18:30:00Z'),
+        goldenHourMorning: { start: new Date('2023-04-05T06:25:00Z'), end: new Date('2023-04-05T07:15:00Z') },
+        goldenHourEvening: { start: new Date('2023-04-05T17:45:00Z'), end: new Date('2023-04-05T18:35:00Z') },
+        blueHourMorning: { start: new Date('2023-04-05T05:30:00Z'), end: new Date('2023-04-05T05:55:00Z') },
+        blueHourEvening: { start: new Date('2023-04-05T19:05:00Z'), end: new Date('2023-04-05T19:30:00Z') }
       })
     })
   })
@@ -1297,6 +1313,55 @@ describe('HorizonCard', () => {
     }
   })
 
+  describe('golden/blue hour conversion', () => {
+    it('maps the SunCalc golden/blue windows into morning/evening ranges', () => {
+      horizonCard.hass = SaneHomeAssistant
+      horizonCard.setConfig({} as IHorizonCardConfig)
+      const now = new Date('2023-04-05T13:00:00Z')
+      jest.spyOn(horizonCard as any, 'now').mockReturnValue(now)
+
+      const result = horizonCard['readSunTimes'](now, 0, 0, 0)
+
+      expect(result.goldenHourMorning).toEqual({
+        start: new Date('2023-04-05T06:25:00Z'), end: new Date('2023-04-05T07:15:00Z')
+      })
+      expect(result.goldenHourEvening).toEqual({
+        start: new Date('2023-04-05T17:45:00Z'), end: new Date('2023-04-05T18:35:00Z')
+      })
+      expect(result.blueHourMorning).toEqual({
+        start: new Date('2023-04-05T05:30:00Z'), end: new Date('2023-04-05T05:55:00Z')
+      })
+      expect(result.blueHourEvening).toEqual({
+        start: new Date('2023-04-05T19:05:00Z'), end: new Date('2023-04-05T19:30:00Z')
+      })
+    })
+
+    it('omits a window when either bound is invalid', () => {
+      jest.spyOn(horizonCard as any, 'now').mockReturnValue(new Date(1))
+      const raw = {
+        civilDawn: { value: new Date(0), valid: true },
+        civilDusk: { value: new Date(0), valid: true },
+        nadir: { value: new Date(0), valid: true },
+        solarNoon: { value: new Date(0), valid: true },
+        sunriseStart: { value: new Date(0), valid: true },
+        sunsetEnd: { value: new Date(0), valid: true },
+        goldenHourDawnStart: { value: new Date(0), valid: true },
+        goldenHourDawnEnd: { value: new Date(0), valid: false },
+        goldenHourDuskStart: { value: new Date(0), valid: false },
+        goldenHourDuskEnd: { value: new Date(0), valid: true },
+        blueHourDawnStart: { value: new Date(0), valid: true },
+        blueHourDawnEnd: { value: new Date(0), valid: true },
+        blueHourDuskStart: { value: new Date(0), valid: false },
+        blueHourDuskEnd: { value: new Date(0), valid: false }
+      }
+      const result = horizonCard['convertSunCalcTimes'](raw)
+      expect(result.goldenHourMorning).toBeUndefined()
+      expect(result.goldenHourEvening).toBeUndefined()
+      expect(result.blueHourMorning).toEqual({ start: new Date(0), end: new Date(0) })
+      expect(result.blueHourEvening).toBeUndefined()
+    })
+  })
+
   describe('sunriseForComputation', () => {
     it('returns actual time when usable', () => {
       const noon = new Date('2023-03-18T12:20:00Z')
@@ -1342,6 +1407,10 @@ describe('HorizonCard', () => {
           now: new Date('2023-04-05T13:00:00.000Z'),
           sunrise: new Date('2023-04-05T06:30:00.000Z'),
           sunset: new Date('2023-04-05T18:30:00.000Z'),
+          goldenHourMorning: { start: new Date('2023-04-05T06:25:00.000Z'), end: new Date('2023-04-05T07:15:00.000Z') },
+          goldenHourEvening: { start: new Date('2023-04-05T17:45:00.000Z'), end: new Date('2023-04-05T18:35:00.000Z') },
+          blueHourMorning: { start: new Date('2023-04-05T05:30:00.000Z'), end: new Date('2023-04-05T05:55:00.000Z') },
+          blueHourEvening: { start: new Date('2023-04-05T19:05:00.000Z'), end: new Date('2023-04-05T19:30:00.000Z') }
         },
         hueReduce: 0,
         saturationReduce: 0,

@@ -125,6 +125,14 @@ export class HorizonCard extends LitElement {
       height += 1
     }
 
+    if (fieldConfig.golden_hour) {
+      height += 1
+    }
+
+    if (fieldConfig.blue_hour) {
+      height += 1
+    }
+
     if (fieldConfig.sun_azimuth || fieldConfig.moon_azimuth || fieldConfig.sun_elevation || fieldConfig.moon_elevation) {
       height += 1
     }
@@ -340,11 +348,22 @@ export class HorizonCard extends LitElement {
       noon: this.validOrUndefined(data['solarNoon']),
       sunrise: this.validOrUndefined(data['sunriseStart']),
       sunset: this.validOrUndefined(data['sunsetEnd']),
+      goldenHourMorning: this.rangeOrUndefined(data['goldenHourDawnStart'], data['goldenHourDawnEnd']),
+      goldenHourEvening: this.rangeOrUndefined(data['goldenHourDuskStart'], data['goldenHourDuskEnd']),
+      blueHourMorning: this.rangeOrUndefined(data['blueHourDawnStart'], data['blueHourDawnEnd']),
+      blueHourEvening: this.rangeOrUndefined(data['blueHourDuskStart'], data['blueHourDuskEnd'])
     }
   }
 
   private validOrUndefined (event) {
-    return event.valid ? event.value : undefined
+    return event?.valid ? event.value : undefined
+  }
+
+  // A golden/blue hour window, present only when both bounds occur that day.
+  private rangeOrUndefined (start, end) {
+    const startDate = this.validOrUndefined(start)
+    const endDate = this.validOrUndefined(end)
+    return startDate && endDate ? { start: startDate, end: endDate } : undefined
   }
 
   // The next sunrise or sunset after `times.now`. Today's events usually suffice; after sunset
@@ -737,7 +756,7 @@ export class HorizonCard extends LitElement {
     if (this.config.fields === false) {
       // `fields: false` hides every field at once.
       return {
-        sunrise: false, sunset: false, dawn: false, noon: false, dusk: false, next_event: false, day_length: false,
+        sunrise: false, sunset: false, dawn: false, noon: false, dusk: false, next_event: false, day_length: false, golden_hour: false, blue_hour: false,
         azimuth: false, sun_azimuth: false, moon_azimuth: false,
         elevation: false, sun_elevation: false, moon_elevation: false,
         moonrise: false, moonset: false, moon_phase: false

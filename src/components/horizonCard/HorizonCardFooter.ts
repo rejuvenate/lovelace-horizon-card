@@ -6,7 +6,8 @@ import type {
   THorizonCardData,
   THorizonCardFields,
   TMoonTimes,
-  TSunTimes
+  TSunTimes,
+  TTimeRange
 } from '../../types'
 import { EHorizonCardI18NKeys } from '../../types'
 import { HelperFunctions } from '../../utils/HelperFunctions'
@@ -91,6 +92,18 @@ export class HorizonCardFooter {
       this.fields.next_event ? this.renderNextEvent() : nothing,
       this.fields.day_length ? this.renderDayLength() : nothing
     )
+    const goldenHourRow = this.renderRow(
+      this.fields.golden_hour
+        ? this.renderHourField(EHorizonCardI18NKeys.GoldenHour,
+          this.sunTimes.goldenHourMorning, this.sunTimes.goldenHourEvening)
+        : nothing
+    )
+    const blueHourRow = this.renderRow(
+      this.fields.blue_hour
+        ? this.renderHourField(EHorizonCardI18NKeys.BlueHour,
+          this.sunTimes.blueHourMorning, this.sunTimes.blueHourEvening)
+        : nothing
+    )
     const azimuthElevationRow = this.renderRow(
       this.fields.sun_azimuth || this.fields.moon_azimuth
         ? HelperFunctions.renderFieldElements(this.i18n, EHorizonCardI18NKeys.Azimuth, this.azimuths,
@@ -109,7 +122,8 @@ export class HorizonCardFooter {
       moonRight
     )
 
-    if (sunRow === nothing && summaryRow === nothing && azimuthElevationRow === nothing && moonRow === nothing) {
+    if (sunRow === nothing && summaryRow === nothing && goldenHourRow === nothing && blueHourRow === nothing
+      && azimuthElevationRow === nothing && moonRow === nothing) {
       return nothing
     }
 
@@ -117,6 +131,8 @@ export class HorizonCardFooter {
       <div class="horizon-card-footer">
         ${sunRow}
         ${summaryRow}
+        ${goldenHourRow}
+        ${blueHourRow}
         ${azimuthElevationRow}
         ${moonRow}
       </div>
@@ -150,6 +166,18 @@ export class HorizonCardFooter {
       : ` (${HelperFunctions.formatDayLengthDelta(dayLengthDeltaMs)})`
     return HelperFunctions.renderFieldElement(this.i18n, EHorizonCardI18NKeys.DayLength,
       `${HelperFunctions.formatDuration(dayLengthMs)}${delta}`)
+  }
+
+  // "Golden hour / 06:25–07:15 · 17:45–18:35": the morning and evening windows, chronological
+  // in both hemispheres (sunrise is in the morning everywhere). A window the Sun never reaches
+  // that day is omitted; with neither window the value is '-', like other fields without data.
+  private renderHourField (key: EHorizonCardI18NKeys, morning?: TTimeRange,
+                           evening?: TTimeRange): TemplateResult {
+    const ranges = [morning, evening]
+      .filter((range): range is TTimeRange => range !== undefined)
+      .map((range) => HelperFunctions.formatTimeRange(this.i18n, range))
+    return HelperFunctions.renderFieldElement(this.i18n, key,
+      ranges.length > 0 ? ranges.join(' · ') : undefined)
   }
 
   private renderRow (...args: (typeof nothing | TemplateResult)[]) {

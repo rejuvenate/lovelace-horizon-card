@@ -147,6 +147,14 @@ describe('HelperFunctions', () => {
     })
   })
 
+  describe('formatTimeRange', () => {
+    it('formats a window in the card time format', () => {
+      const i18n24 = new I18N('en', 'UTC', TimeFormat.twenty_four, NumberFormat.language)
+      const range = { start: new Date('2023-06-07T06:25:00Z'), end: new Date('2023-06-07T07:15:00Z') }
+      expect(HelperFunctions.formatTimeRange(i18n24, range)).toEqual('06:25–07:15')
+    })
+  })
+
   describe('isValidLanguage', () => {
     it('returns true the provided language is supported', () => {
       const result = HelperFunctions.isValidLanguage('es')
