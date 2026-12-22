@@ -15,6 +15,7 @@ import type {
   THorizonCardFields,
   TMoonData,
   TMoonPosition,
+  TSunEvent,
   TSunPosition,
   TSunTimes
 } from '../../types'
@@ -117,6 +118,10 @@ export class HorizonCard extends LitElement {
     }
 
     if (fieldConfig.dawn || fieldConfig.noon || fieldConfig.dusk) {
+      height += 1
+    }
+
+    if (fieldConfig.next_event) {
       height += 1
     }
 
@@ -262,6 +267,9 @@ export class HorizonCard extends LitElement {
     this.debug(() => `calculateStatePartial() :: ${now?.toISOString()} ${this.timeZone()} :: ${latitude}, ${longitude}`)
 
     const times = this.readSunTimes(now, latitude, longitude, this.elevation())
+    if (this.expandedFieldConfig().next_event) {
+      times.nextEvent = this.computeNextSunEvent(times, latitude, longitude, this.elevation())
+    }
 
     const sunCalcPosition = SunCalc.getPosition(times.now, latitude, longitude)
     const azimuth = this.roundDegree(sunCalcPosition['azimuthDegrees'])
@@ -331,6 +339,46 @@ export class HorizonCard extends LitElement {
 
   private validOrUndefined (event) {
     return event.valid ? event.value : undefined
+  }
+
+  // The next sunrise or sunset after `times.now`. Today's events usually suffice; after sunset
+  // (or in polar day/night, where a day may have neither event) the search walks forward one
+  // solar day at a time, anchored on solar noon so time zones and DST never shift the day. The
+  // window covers a full year, so even at the poles the next event is found; it is only walked
+  // that far when the countdown field is enabled and no event is near (each step is one cheap
+  // SunCalc call).
+  private computeNextSunEvent (times: TSunTimes, latitude: number, longitude: number,
+                               elevation: number): TSunEvent | undefined {
+    const candidates: TSunEvent[] = []
+    if (times.sunrise) {
+      candidates.push({ type: 'sunrise', time: times.sunrise })
+    }
+    if (times.sunset) {
+      candidates.push({ type: 'sunset', time: times.sunset })
+    }
+    const today = HelperFunctions.pickNextSunEvent(times.now, candidates)
+    if (today) {
+      return today
+    }
+
+    for (let dayOffset = 1; dayOffset <= 370; dayOffset++) {
+      const anchor = new Date(times.noon.getTime() + dayOffset * Constants.MS_24_HOURS)
+      const dayTimes = SunCalc.getSunTimes(anchor, latitude, longitude, elevation, false, false, true)
+      const dayCandidates: TSunEvent[] = []
+      const sunrise = this.validOrUndefined(dayTimes['sunriseStart'])
+      const sunset = this.validOrUndefined(dayTimes['sunsetEnd'])
+      if (sunrise) {
+        dayCandidates.push({ type: 'sunrise', time: sunrise })
+      }
+      if (sunset) {
+        dayCandidates.push({ type: 'sunset', time: sunset })
+      }
+      const next = HelperFunctions.pickNextSunEvent(times.now, dayCandidates)
+      if (next) {
+        return next
+      }
+    }
+    return undefined
   }
 
   private findPointOnCurve (time: Date, noon: Date, useUnscaledPath?: boolean | false) {
@@ -647,7 +695,7 @@ export class HorizonCard extends LitElement {
     if (this.config.fields === false) {
       // `fields: false` hides every field at once.
       return {
-        sunrise: false, sunset: false, dawn: false, noon: false, dusk: false,
+        sunrise: false, sunset: false, dawn: false, noon: false, dusk: false, next_event: false,
         azimuth: false, sun_azimuth: false, moon_azimuth: false,
         elevation: false, sun_elevation: false, moon_elevation: false,
         moonrise: false, moonset: false, moon_phase: false
