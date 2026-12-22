@@ -143,6 +143,15 @@ export default css`
      margin is a pure edge gap, so drop it there: the graph then sits flush
      against the card padding and a single padding override makes it reach the
      edges, no separate graph-margin override needed (#220). */
+  /* Compact mode (graph + next-event countdown only): pull the two elements closer together. */
+  .horizon-card-compact .horizon-card-graph {
+    margin: 0.5em 0;
+  }
+
+  .horizon-card-compact .horizon-card-footer {
+    margin-bottom: 0.5em;
+  }
+
   .horizon-card-graph:first-child {
     margin-top: 0;
   }

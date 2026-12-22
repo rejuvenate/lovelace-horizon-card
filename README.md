@@ -115,6 +115,7 @@ location.
 | sun                 | _boolean_                       | Shows the Sun in the graph                                       | `true`                                                         |
 | sunrise_sunset_lines | _boolean_                      | Shows the vertical sunrise and sunset lines in the graph         | `true`                                                         |
 | graph               | _boolean_                       | Shows the horizon graph                                          | `true`                                                         |
+| compact             | _boolean_                       | Compact mode: only the graph and a countdown to the next sunrise or sunset | `false`                                       |
 | refresh_period      | _number_                        | Refresh period between updates, in seconds (`0` disables refresh) | `20`                                                          |
 | fields              | See [below](#visibility-fields) | Fine-tuned control over visible fields                           |                                                                |
 | southern_flip       | _boolean_                       | Draws the graph and accompanying times in the opposite direction | `true` in the Southern hemisphere, `false` in the Northern one |
@@ -152,6 +153,10 @@ Supported settings inside the `fields` setting:
 | dawn           | _boolean_       | Show dawn time              | `true`               |
 | noon           | _boolean_       | Show solar noon time        | `true`               |
 | dusk           | _boolean_       | Show dusk time              | `true`               |
+| next_event     | _boolean_       | Show a countdown to the next sunrise or sunset (e.g. `Sunset in 2h 15m`) | `false` |
+| day_length     | _boolean_       | Show the length of daylight and its change versus yesterday (e.g. `9h 42m (+2m)`) | `false` |
+| golden_hour    | _boolean_       | Show the morning and evening golden hour windows | `false`      |
+| blue_hour      | _boolean_       | Show the morning and evening blue hour windows   | `false`      |
 | azimuth        | _boolean_       | Show Sun and Moon azimuth   | `false`              |
 | sun_azimuth    | _boolean_       | Show Sun azimuth            | Value of `azimuth`   |
 | moon_azimuth   | _boolean_       | Show Moon azimuth           | Value of `azimuth`   |
@@ -163,6 +168,14 @@ Supported settings inside the `fields` setting:
 | moon_phase     | _boolean_       | Show the Moon phase         | `false`              |
 
 To hide **all** fields at once, set `fields: false` (instead of an object) — handy for a graph-only card.
+
+The `next_event` countdown always points at the next sunrise or sunset, including tomorrow's
+sunrise after sunset; in polar day/night it counts down in days to the next event, however far
+away that is. The `day_length` field shows `24h 00m` in polar day and `0h 00m` in polar night. Golden and
+blue hour follow the convention of the SunCalc library the card uses: golden hour is the Sun
+between -1° and +6° altitude, blue hour between -8° and -4°. Each field shows the morning and
+evening windows (e.g. `06:25–07:15 · 17:45–18:35`); a window the Sun never reaches that day —
+golden hour in high-latitude winter, for example — is omitted.
 
 _Example: [here](#example-config)_
 
@@ -227,6 +240,7 @@ title: Example Horizon Card
 moon: true
 sun: true
 graph: true
+compact: false
 refresh_period: 20
 fields:
   sunrise: true
@@ -234,6 +248,10 @@ fields:
   dawn: true
   noon: true
   dusk: true
+  next_event: true
+  day_length: true
+  golden_hour: true
+  blue_hour: true
   azimuth: true
   sun_azimuth: true
   moon_azimuth: true
@@ -273,7 +291,11 @@ uix:
     }
 ```
 
-Set `graph: false` for a values-only card, or `fields: false` for a graph-only one.
+Set `graph: false` for a values-only card, or `fields: false` for a graph-only one. Set
+`compact: true` for a minimal card with just the graph and a countdown to the next sunrise or
+sunset: all other fields are hidden and the countdown shows even if `fields.next_event` is off
+(or `fields: false` is set). A configured `title` still shows, and `graph: false` still hides
+the graph, leaving only the countdown.
 
 For finer control (an edge-to-edge graph, recolouring individual elements or styling a single field), every drawn element has a stable CSS class and every colour is an `--hc-*` variable. The colours can be set straight in a Home Assistant theme, which is the fastest option since they apply through the normal CSS cascade, or targeted with Uix or card-mod. The names are in the card's source, and [`tests/manual/styling-and-embedding.yaml`](tests/manual/styling-and-embedding.yaml) has a worked example for each case.
 

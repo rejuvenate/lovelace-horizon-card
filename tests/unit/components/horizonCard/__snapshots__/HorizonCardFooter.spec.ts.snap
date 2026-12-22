@@ -1,6 +1,106 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
+exports[`HorizonCardFooter render renders day_length as - when no data is provided 1`] = `
+<div class="horizon-card-footer">
+  <div class="horizon-card-field-row">
+    <div class="horizon-card-text-container horizon-card-field-day_length">
+      <div class="horizon-card-field-name">
+        day_length
+      </div>
+      <div class="horizon-card-field-value ">
+        -
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`HorizonCardFooter render renders golden_hour as - when the Sun never reaches the band 1`] = `
+<div class="horizon-card-footer">
+  <div class="horizon-card-field-row">
+    <div class="horizon-card-text-container horizon-card-field-golden_hour">
+      <div class="horizon-card-field-name">
+        golden_hour
+      </div>
+      <div class="horizon-card-field-value ">
+        -
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`HorizonCardFooter render renders next_event as - when no event is in reach (polar day/night) 1`] = `
+<div class="horizon-card-footer">
+  <div class="horizon-card-field-row">
+    <div class="horizon-card-text-container horizon-card-field-next_event">
+      <div class="horizon-card-field-name">
+        next_event
+      </div>
+      <div class="horizon-card-field-value ">
+        -
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
 exports[`HorizonCardFooter render renders nothing when no fields are configured 1`] = ``;
+
+exports[`HorizonCardFooter render renders the day_length field with its change versus yesterday 1`] = `
+<div class="horizon-card-footer">
+  <div class="horizon-card-field-row">
+    <div class="horizon-card-text-container horizon-card-field-day_length">
+      <div class="horizon-card-field-name">
+        day_length
+      </div>
+      <div class="horizon-card-field-value ">
+        9h 42m (+2m)
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`HorizonCardFooter render renders the golden_hour and blue_hour windows, morning and evening 1`] = `
+<div class="horizon-card-footer">
+  <div class="horizon-card-field-row">
+    <div class="horizon-card-text-container horizon-card-field-golden_hour">
+      <div class="horizon-card-field-name">
+        golden_hour
+      </div>
+      <div class="horizon-card-field-value ">
+        1686119100000–1686122100000 · 1686159900000–1686162900000
+      </div>
+    </div>
+  </div>
+  <div class="horizon-card-field-row">
+    <div class="horizon-card-text-container horizon-card-field-blue_hour">
+      <div class="horizon-card-field-name">
+        blue_hour
+      </div>
+      <div class="horizon-card-field-value ">
+        1686115800000–1686117300000
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`HorizonCardFooter render renders the next_event countdown naming the upcoming event 1`] = `
+<div class="horizon-card-footer">
+  <div class="horizon-card-field-row">
+    <div class="horizon-card-text-container horizon-card-field-next_event">
+      <div class="horizon-card-field-name">
+        sunset_in
+      </div>
+      <div class="horizon-card-field-value ">
+        2h 15m
+      </div>
+    </div>
+  </div>
+</div>
+`;
 
 exports[`HorizonCardFooter render should not render the dawn field when it is not present in the config but data for it is provided 1`] = ``;
 

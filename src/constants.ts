@@ -39,6 +39,7 @@ export class Constants {
     sun: true,
     sunrise_sunset_lines: true,
     graph: true,
+    compact: false,
     debug_level: 0,
     refresh_period: Constants.DEFAULT_REFRESH_PERIOD,
     fields: {
@@ -47,6 +48,10 @@ export class Constants {
       dawn: true,
       noon: true,
       dusk: true,
+      next_event: false,
+      day_length: false,
+      golden_hour: false,
+      blue_hour: false,
       azimuth: false,
       elevation: false,
       moonrise: false,

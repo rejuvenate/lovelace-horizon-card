@@ -18,13 +18,16 @@ export const HORIZON_CARD_EDITOR_TAG = 'horizon-card-editor'
 // 1:1 to a config key (no shared-vs-per-body coupling). Defaults mirror Constants.DEFAULT_CONFIG.fields
 // (sun times default on; positions and moon extras default off).
 const FIELD_DEFAULTS: Record<string, boolean> = {
-  sunrise: true, sunset: true, dawn: true, noon: true, dusk: true,
+  sunrise: true, sunset: true, dawn: true, noon: true, dusk: true, next_event: false, day_length: false, golden_hour: false, blue_hour: false,
   sun_azimuth: false, moon_azimuth: false, sun_elevation: false, moon_elevation: false,
   moonrise: false, moonset: false, moon_phase: false
 }
 
 // Top-level booleans that default to true (so the editor omits them from the written config when on).
 const DEFAULT_TRUE_BOOLEANS = ['sun', 'moon', 'graph', 'sunrise_sunset_lines']
+
+// Top-level booleans that default to false (omitted from the written config when off).
+const DEFAULT_FALSE_BOOLEANS = ['compact']
 
 @customElement(HORIZON_CARD_EDITOR_TAG)
 export class HorizonCardEditor extends LitElement {
@@ -107,7 +110,7 @@ export class HorizonCardEditor extends LitElement {
 
     return [
       { name: 'title', selector: { text: {} } },
-      { name: '', type: 'grid', schema: DEFAULT_TRUE_BOOLEANS.map(bool) },
+      { name: '', type: 'grid', schema: [...DEFAULT_TRUE_BOOLEANS, ...DEFAULT_FALSE_BOOLEANS].map(bool) },
       {
         type: 'expandable', title: i18n.tr('editor_section_fields'), schema: [
           { name: '', type: 'grid', schema: Object.keys(FIELD_DEFAULTS).map((name) => bool('field_' + name)) }
@@ -183,12 +186,17 @@ export class HorizonCardEditor extends LitElement {
       moon: config.moon ?? true,
       graph: config.graph ?? true,
       sunrise_sunset_lines: config.sunrise_sunset_lines ?? true,
+      compact: config.compact ?? false,
 
       field_sunrise: fieldValue('sunrise'),
       field_sunset: fieldValue('sunset'),
       field_dawn: fieldValue('dawn'),
       field_noon: fieldValue('noon'),
       field_dusk: fieldValue('dusk'),
+      field_next_event: fieldValue('next_event'),
+      field_day_length: fieldValue('day_length'),
+      field_golden_hour: fieldValue('golden_hour'),
+      field_blue_hour: fieldValue('blue_hour'),
       field_sun_azimuth: fieldValue('sun_azimuth', 'azimuth'),
       field_moon_azimuth: fieldValue('moon_azimuth', 'azimuth'),
       field_sun_elevation: fieldValue('sun_elevation', 'elevation'),
@@ -242,6 +250,16 @@ export class HorizonCardEditor extends LitElement {
     for (const key of DEFAULT_TRUE_BOOLEANS) {
       const value = Boolean(data[key])
       if (value === true) {
+        delete config[key]
+      } else {
+        config[key] = value
+      }
+    }
+
+    // Top-level booleans (default false): keep only when turned on.
+    for (const key of DEFAULT_FALSE_BOOLEANS) {
+      const value = Boolean(data[key])
+      if (value === false) {
         delete config[key]
       } else {
         config[key] = value
