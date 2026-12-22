@@ -19,11 +19,12 @@ export class HorizonCardContent {
   }
 
   render (): TemplateResult {
+    const compact = this.config.compact === true
     return html`
       <ha-card>
         ${ this.renderCardHeader() }
-        <div class="horizon-card card-content">
-          ${ this.renderHeader() }
+        <div class="${compact ? 'horizon-card card-content horizon-card-compact' : 'horizon-card card-content'}">
+          ${ compact ? nothing : this.renderHeader() }
           ${ this.config.graph !== false ? this.renderGraph() : nothing }
           ${ this.renderFooter() }
         </div>
@@ -54,6 +55,13 @@ export class HorizonCardContent {
   }
 
   private renderFooter (): TemplateResult | typeof nothing {
+    if (this.config.compact === true) {
+      // Compact mode is the graph plus the next-event countdown, whatever the fields say:
+      // the countdown shows even with `fields: false` or `next_event: false`, and every
+      // other field is hidden. The title (card header) and `graph: false` are still honoured.
+      const compactConfig = { ...this.config, fields: { next_event: true } }
+      return new HorizonCardFooter(compactConfig, this.data, this.i18n).render()
+    }
     return new HorizonCardFooter(this.config, this.data, this.i18n).render()
   }
 }

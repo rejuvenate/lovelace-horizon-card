@@ -25,6 +25,45 @@ describe('HorizonCardContent', () => {
       expect(html).toMatchSnapshot()
     })
 
+    it('renders only the graph and footer in compact mode (no sunrise/sunset header)', async () => {
+      const config: IHorizonCardConfig = {
+        type: 'horizon-card',
+        language: 'en',
+        compact: true
+      }
+
+      const i18n = new I18N('en', 'UTC', TimeFormat.language, NumberFormat.language)
+      const horizonCardContent = new HorizonCardContent(config, {} as THorizonCardData, i18n)
+
+      const html = await TemplateResultTestHelper.renderElement(horizonCardContent)
+
+      expect(html).toContain('horizon-card-compact')
+      expect(html).toContain('HORIZON CARD GRAPH')
+      expect(html).toContain('HORIZON CARD FOOTER')
+      expect(html).not.toContain('HORIZON CARD HEADER')
+      expect(html).toMatchSnapshot()
+    })
+
+    it('still honours the title and graph: false in compact mode', async () => {
+      const config: IHorizonCardConfig = {
+        type: 'horizon-card',
+        language: 'en',
+        compact: true,
+        graph: false,
+        title: 'Sun'
+      }
+
+      const i18n = new I18N('en', 'UTC', TimeFormat.language, NumberFormat.language)
+      const horizonCardContent = new HorizonCardContent(config, {} as THorizonCardData, i18n)
+
+      const html = await TemplateResultTestHelper.renderElement(horizonCardContent)
+
+      expect(html).toContain('Sun')
+      expect(html).not.toContain('HORIZON CARD GRAPH')
+      expect(html).toContain('HORIZON CARD FOOTER')
+      expect(html).toMatchSnapshot()
+    })
+
     it('does not render the graph when graph is false', async () => {
       const config: IHorizonCardConfig = {
         type: 'horizon-card',

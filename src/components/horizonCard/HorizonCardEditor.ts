@@ -26,6 +26,9 @@ const FIELD_DEFAULTS: Record<string, boolean> = {
 // Top-level booleans that default to true (so the editor omits them from the written config when on).
 const DEFAULT_TRUE_BOOLEANS = ['sun', 'moon', 'graph', 'sunrise_sunset_lines']
 
+// Top-level booleans that default to false (omitted from the written config when off).
+const DEFAULT_FALSE_BOOLEANS = ['compact']
+
 @customElement(HORIZON_CARD_EDITOR_TAG)
 export class HorizonCardEditor extends LitElement {
   // Set by Home Assistant from outside, so it is a public property (not internal state).
@@ -107,7 +110,7 @@ export class HorizonCardEditor extends LitElement {
 
     return [
       { name: 'title', selector: { text: {} } },
-      { name: '', type: 'grid', schema: DEFAULT_TRUE_BOOLEANS.map(bool) },
+      { name: '', type: 'grid', schema: [...DEFAULT_TRUE_BOOLEANS, ...DEFAULT_FALSE_BOOLEANS].map(bool) },
       {
         type: 'expandable', title: i18n.tr('editor_section_fields'), schema: [
           { name: '', type: 'grid', schema: Object.keys(FIELD_DEFAULTS).map((name) => bool('field_' + name)) }
@@ -183,6 +186,7 @@ export class HorizonCardEditor extends LitElement {
       moon: config.moon ?? true,
       graph: config.graph ?? true,
       sunrise_sunset_lines: config.sunrise_sunset_lines ?? true,
+      compact: config.compact ?? false,
 
       field_sunrise: fieldValue('sunrise'),
       field_sunset: fieldValue('sunset'),
@@ -246,6 +250,16 @@ export class HorizonCardEditor extends LitElement {
     for (const key of DEFAULT_TRUE_BOOLEANS) {
       const value = Boolean(data[key])
       if (value === true) {
+        delete config[key]
+      } else {
+        config[key] = value
+      }
+    }
+
+    // Top-level booleans (default false): keep only when turned on.
+    for (const key of DEFAULT_FALSE_BOOLEANS) {
+      const value = Boolean(data[key])
+      if (value === false) {
         delete config[key]
       } else {
         config[key] = value

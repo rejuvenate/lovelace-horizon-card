@@ -28,6 +28,7 @@
   "editor_moon": "Show the Moon",
   "editor_graph": "Show the graph",
   "editor_sunrise_sunset_lines": "Sunrise and sunset lines",
+  "editor_compact": "Compact mode (graph and next event only)",
   "editor_section_fields": "Fields",
   "editor_section_advanced": "Advanced",
   "editor_section_location": "Location and format",

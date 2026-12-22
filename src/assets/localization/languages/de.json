@@ -28,6 +28,7 @@
   "editor_moon": "Mond anzeigen",
   "editor_graph": "Diagramm anzeigen",
   "editor_sunrise_sunset_lines": "Linien für Sonnenauf- und -untergang",
+  "editor_compact": "Kompaktmodus (nur Diagramm und nächstes Ereignis)",
   "editor_section_fields": "Felder",
   "editor_section_advanced": "Erweitert",
   "editor_section_location": "Ort und Format",

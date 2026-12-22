@@ -35,6 +35,7 @@ export interface IHorizonCardConfig extends LovelaceCardConfig {
   sun?: boolean,
   sunrise_sunset_lines?: boolean,
   graph?: boolean,
+  compact?: boolean,
   time_format?: TimeFormat
   number_format?: NumberFormat
 

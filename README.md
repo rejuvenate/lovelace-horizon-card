@@ -115,6 +115,7 @@ location.
 | sun                 | _boolean_                       | Shows the Sun in the graph                                       | `true`                                                         |
 | sunrise_sunset_lines | _boolean_                      | Shows the vertical sunrise and sunset lines in the graph         | `true`                                                         |
 | graph               | _boolean_                       | Shows the horizon graph                                          | `true`                                                         |
+| compact             | _boolean_                       | Compact mode: only the graph and a countdown to the next sunrise or sunset | `false`                                       |
 | refresh_period      | _number_                        | Refresh period between updates, in seconds (`0` disables refresh) | `20`                                                          |
 | fields              | See [below](#visibility-fields) | Fine-tuned control over visible fields                           |                                                                |
 | southern_flip       | _boolean_                       | Draws the graph and accompanying times in the opposite direction | `true` in the Southern hemisphere, `false` in the Northern one |
@@ -239,6 +240,7 @@ title: Example Horizon Card
 moon: true
 sun: true
 graph: true
+compact: false
 refresh_period: 20
 fields:
   sunrise: true
@@ -289,7 +291,11 @@ uix:
     }
 ```
 
-Set `graph: false` for a values-only card, or `fields: false` for a graph-only one.
+Set `graph: false` for a values-only card, or `fields: false` for a graph-only one. Set
+`compact: true` for a minimal card with just the graph and a countdown to the next sunrise or
+sunset: all other fields are hidden and the countdown shows even if `fields.next_event` is off
+(or `fields: false` is set). A configured `title` still shows, and `graph: false` still hides
+the graph, leaving only the countdown.
 
 For finer control (an edge-to-edge graph, recolouring individual elements or styling a single field), every drawn element has a stable CSS class and every colour is an `--hc-*` variable. The colours can be set straight in a Home Assistant theme, which is the fastest option since they apply through the normal CSS cascade, or targeted with Uix or card-mod. The names are in the card's source, and [`tests/manual/styling-and-embedding.yaml`](tests/manual/styling-and-embedding.yaml) has a worked example for each case.
 

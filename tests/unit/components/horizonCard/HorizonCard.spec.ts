@@ -815,6 +815,20 @@ describe('HorizonCard', () => {
       expect(horizonCard.getCardSize()).toEqual(8)
     })
 
+    it('compute size in compact mode (graph + countdown, fields ignored)', () => {
+      horizonCard.setConfig({ compact: true } as IHorizonCardConfig)
+      expect(horizonCard.getCardSize()).toEqual(5)
+
+      horizonCard.setConfig({ compact: true, title: 'Sun' } as IHorizonCardConfig)
+      expect(horizonCard.getCardSize()).toEqual(6)
+
+      horizonCard.setConfig({
+        compact: true,
+        fields: { azimuth: true, elevation: true, moon_phase: true, golden_hour: true, blue_hour: true }
+      } as IHorizonCardConfig)
+      expect(horizonCard.getCardSize()).toEqual(5)
+    })
+
     it(`compute size when a title is set`, () => {
       horizonCard.setConfig({
         title: 'Fancy Card'
@@ -1227,6 +1241,25 @@ describe('HorizonCard', () => {
       horizonCard['calculateStatePartial']()
       expect(horizonCard['data'].sunData.times.nextEvent)
         .toEqual({ type: 'sunset', time: new Date('2023-04-05T18:30:00Z') })
+    })
+  })
+
+  describe('compact mode', () => {
+    it('computes the next event in compact mode even when fields are off', () => {
+      horizonCard.hass = SaneHomeAssistant
+      horizonCard.setConfig({
+        type: HorizonCard.cardType, graph: false, compact: true, fields: false,
+        now: new Date('2023-04-05T10:00:00Z')
+      } as IHorizonCardConfig)
+      horizonCard['calculateStatePartial']()
+      expect(horizonCard['data'].sunData.times.nextEvent)
+        .toEqual({ type: 'sunset', time: new Date('2023-04-05T18:30:00Z') })
+    })
+
+    it('defaults compact to off in the expanded config', () => {
+      horizonCard.hass = SaneHomeAssistant
+      horizonCard.setConfig({ type: HorizonCard.cardType } as IHorizonCardConfig)
+      expect(horizonCard['expandedConfig']().compact).toEqual(false)
     })
   })
 

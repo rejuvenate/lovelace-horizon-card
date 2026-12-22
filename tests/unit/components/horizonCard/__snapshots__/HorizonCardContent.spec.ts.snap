@@ -13,6 +13,19 @@ exports[`HorizonCardContent render does not render the graph when graph is false
 </ha-card>
 `;
 
+exports[`HorizonCardContent render renders only the graph and footer in compact mode (no sunrise/sunset header) 1`] = `
+<ha-card>
+  <div class="horizon-card card-content horizon-card-compact">
+    <div class="horizon-card-graph">
+      HORIZON CARD GRAPH
+    </div>
+    <div class="horizon-card-footer">
+      HORIZON CARD FOOTER
+    </div>
+  </div>
+</ha-card>
+`;
+
 exports[`HorizonCardContent render renders the card content 1`] = `
 <ha-card>
   <div class="horizon-card card-content">
@@ -22,6 +35,21 @@ exports[`HorizonCardContent render renders the card content 1`] = `
     <div class="horizon-card-graph">
       HORIZON CARD GRAPH
     </div>
+    <div class="horizon-card-footer">
+      HORIZON CARD FOOTER
+    </div>
+  </div>
+</ha-card>
+`;
+
+exports[`HorizonCardContent render still honours the title and graph: false in compact mode 1`] = `
+<ha-card>
+  <h1 class="card-header">
+    <div class="name">
+      Sun
+    </div>
+  </h1>
+  <div class="horizon-card card-content horizon-card-compact">
     <div class="horizon-card-footer">
       HORIZON CARD FOOTER
     </div>

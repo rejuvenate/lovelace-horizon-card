@@ -43,6 +43,7 @@ describe('HorizonCardEditor', () => {
       expect(data.moon).toEqual(true)
       expect(data.graph).toEqual(true)
       expect(data.sunrise_sunset_lines).toEqual(true)
+      expect(data.compact).toEqual(false)
       expect(data.field_sunrise).toEqual(true)
       expect(data.field_dusk).toEqual(true)
       expect(data.field_sun_azimuth).toEqual(false)
@@ -102,6 +103,11 @@ describe('HorizonCardEditor', () => {
 
     it('reduces a default form to just the card type', () => {
       expect(roundTrip({ type: 'horizon-card' })).toEqual({ type: 'horizon-card' })
+    })
+
+    it('keeps compact only when on (default off)', () => {
+      expect(roundTrip({ type: 'horizon-card', compact: true })).toEqual({ type: 'horizon-card', compact: true })
+      expect(roundTrip({ type: 'horizon-card', compact: false })).toEqual({ type: 'horizon-card' })
     })
 
     it('keeps a disabled default-on toggle and drops it again when re-enabled', () => {

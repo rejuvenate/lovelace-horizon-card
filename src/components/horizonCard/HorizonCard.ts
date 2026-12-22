@@ -113,6 +113,13 @@ export class HorizonCard extends LitElement {
       height += 1
     }
 
+    if (this.config.compact) {
+      // Graph plus the next-event countdown row, regardless of the field configuration.
+      height += 1
+      this.debug(() => `getCardSize() => ${height}`, 2)
+      return height
+    }
+
     if (fieldConfig.sunrise || fieldConfig.sunset) {
       height += 1
     }
@@ -276,7 +283,7 @@ export class HorizonCard extends LitElement {
 
     const times = this.readSunTimes(now, latitude, longitude, this.elevation())
     const fieldConfig = this.expandedFieldConfig()
-    if (fieldConfig.next_event) {
+    if (fieldConfig.next_event || this.config.compact) {
       times.nextEvent = this.computeNextSunEvent(times, latitude, longitude, this.elevation())
     }
     if (fieldConfig.day_length) {
